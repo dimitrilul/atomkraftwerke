@@ -7,6 +7,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -23,6 +24,8 @@ final class SceneFile {
 	private final AtomicInteger pending;
 	private final CompletableFuture<Void> done = new CompletableFuture<>();
 	private volatile boolean aborted;
+	/** Nur auf dem Client-Thread verwendet. */
+	private boolean finished;
 
 	SceneFile(VideoWriter writer, ExecutorService encoders, AtomicInteger pending) {
 		this.writer = writer;
@@ -38,13 +41,23 @@ final class SceneFile {
 		CompletableFuture<byte[]> slot = new CompletableFuture<>();
 		pending.incrementAndGet();
 		queue.add(slot);
-		return image -> encoders.execute(() -> {
-			try (image) {
-				slot.complete(aborted ? new byte[0] : writer.encode(image.getPixels()));
-			} catch (Throwable e) {
+		return image -> {
+			try {
+				encoders.execute(() -> encode(image, slot));
+			} catch (RejectedExecutionException e) {
+				// Aufnahme wurde nach einem Schreibfehler beendet, das Bild kam erst danach von der Grafikkarte.
+				image.close();
 				slot.completeExceptionally(e);
 			}
-		});
+		};
+	}
+
+	private void encode(NativeImage image, CompletableFuture<byte[]> slot) {
+		try (image) {
+			slot.complete(aborted ? new byte[0] : writer.encode(image.getPixels()));
+		} catch (Throwable e) {
+			slot.completeExceptionally(e);
+		}
 	}
 
 	private void run() {
@@ -72,10 +85,15 @@ final class SceneFile {
 
 	/** Keine weiteren Bilder; {@link #done()} meldet, wann die Datei fertig ist. */
 	void finish() {
+		finished = true;
 		queue.add(END);
 	}
 
+	/** Verwirft die Datei, außer sie ist schon vollständig aufgenommen. */
 	void abort() {
+		if (finished) {
+			return;
+		}
 		aborted = true;
 		queue.add(END);
 	}

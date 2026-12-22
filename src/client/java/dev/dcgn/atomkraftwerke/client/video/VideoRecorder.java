@@ -246,6 +246,8 @@ public final class VideoRecorder {
 						throw new IllegalStateException("keine Demonstrationsanlage gefunden (/akw demo)");
 					}
 					origin = session.origin();
+					ClientPlantCache.clear();
+					ClientPlantCache.accept(session.startSnapshot());
 					ClientClock.useVideoTime(this::videoMillis);
 					phase = Phase.WARM_UP;
 				}
@@ -388,10 +390,10 @@ public final class VideoRecorder {
 		}
 		active = null;
 		ClientClock.useSystemTime();
-		if (phase != Phase.FINISH && !files.isEmpty()) {
+		if (!files.isEmpty()) {
 			files.getLast().abort();
 		}
-		// Bereits angeforderte Bilder kommen noch an; erst danach dürfen die Kodierer enden.
+		// Die Kodierer enden erst, wenn alle Dateien geschrieben oder verworfen sind.
 		CompletableFuture.allOf(files.stream().map(SceneFile::done).toArray(CompletableFuture[]::new))
 				.whenComplete((v, e) -> encoders.shutdown());
 		settings.restore();

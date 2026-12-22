@@ -121,8 +121,8 @@ public final class AkwCommand {
 	private static int video(CommandContext<CommandSourceStack> c, int scene) throws CommandSyntaxException {
 		CommandSourceStack source = c.getSource();
 		ServerPlayer player = source.getPlayerOrException();
-		if (!source.getServer().isSingleplayerOwner(player.nameAndId())) {
-			source.sendFailure(Component.literal("Die Videoaufnahme geht nur im Einzelspielermodus."));
+		if (!source.getServer().isSingleplayerOwner(player.nameAndId()) || source.getServer().isPublished()) {
+			source.sendFailure(Component.literal("Die Videoaufnahme geht nur im Einzelspielermodus, nicht in einer für das LAN geöffneten Welt."));
 			return 0;
 		}
 		PlantManager plant = PlantManager.get(source.getServer());
@@ -136,8 +136,15 @@ public final class AkwCommand {
 				return 0;
 			}
 			BlockPos feet = player.blockPosition();
-			level.getChunk(feet);
-			origin = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, feet);
+			// Höhe des unbebauten Geländes, nicht des Dachs, unter dem der Spieler vielleicht steht
+			int ground = level.getChunkSource().getGenerator().getBaseHeight(feet.getX(), feet.getZ(),
+					Heightmap.Types.MOTION_BLOCKING, level, level.getChunkSource().randomState());
+			origin = feet.atY(ground);
+			if (!DemoPlantBuilder.isSiteClear(level, origin)) {
+				source.sendFailure(Component.literal("Hier ist nicht genug freier Platz für die Demonstrationsanlage (109 × 63 Blöcke). "
+						+ "Bitte an eine freie Stelle gehen. /akw demo baut auch hier, ersetzt aber alles, was dort steht."));
+				return 0;
+			}
 			DemoPlantBuilder.build(level, origin, Direction.NORTH);
 		} else if (plant.demoVersion() < DemoPlantBuilder.VERSION) {
 			DemoPlantBuilder.build(level, origin, Direction.NORTH);

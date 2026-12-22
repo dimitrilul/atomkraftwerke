@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,6 +43,8 @@ public final class DemoPlantBuilder {
 	private static final int EAST = 70;
 	private static final int NORTH = -54;
 	private static final int SOUTH = 8;
+	/** Höhe des Kühlturms, des höchsten Bauwerks. */
+	private static final int HEIGHT = 36;
 
 	private final ServerLevel level;
 	private final BlockPos origin;
@@ -66,7 +69,20 @@ public final class DemoPlantBuilder {
 		b.coolingTower();
 		b.connectingPipes();
 		b.landscaping();
-		PlantManager.get(level.getServer()).setDemo(origin, VERSION);
+		// Das Video wird immer in der Oberwelt aufgenommen.
+		if (level.dimension() == Level.OVERWORLD) {
+			PlantManager.get(level.getServer()).setDemo(origin, VERSION);
+		}
+	}
+
+	/** Prüft, ob auf dem ganzen Werksgelände nichts steht (höchstens Gras und Ähnliches). */
+	public static boolean isSiteClear(ServerLevel level, BlockPos origin) {
+		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(WEST, 0, NORTH), origin.offset(EAST, HEIGHT, SOUTH))) {
+			if (!level.getBlockState(pos).canBeReplaced()) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	// --- Hilfsfunktionen ---------------------------------------------------------------------

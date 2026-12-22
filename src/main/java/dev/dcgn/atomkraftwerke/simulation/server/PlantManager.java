@@ -9,6 +9,7 @@ import dev.dcgn.atomkraftwerke.simulation.PlantSnapshot;
 import dev.dcgn.atomkraftwerke.simulation.SimulationEngine;
 import dev.dcgn.atomkraftwerke.simulation.SimulationParameters;
 import dev.dcgn.atomkraftwerke.simulation.PlantState;
+import dev.dcgn.atomkraftwerke.video.RecordingBackup;
 import dev.dcgn.atomkraftwerke.video.RecordingSession;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -158,6 +159,24 @@ public final class PlantManager {
 		return stateBeforeRecording != null;
 	}
 
+	/** Merkt sich den Zustand vor der Aufnahme im Weltspeicher; {@code null} nach dem Wiederherstellen. */
+	public void setRecordingBackup(@Nullable RecordingBackup backup) {
+		data.recordingBackup = backup;
+		data.setDirty();
+	}
+
+	/** Wurde das Spiel während einer Aufnahme beendet oder ist es abgestürzt, wird die Aufnahme hier zurückgenommen. */
+	private void restoreAfterCrash() {
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (server.isSingleplayerOwner(player.nameAndId())) {
+				Atomkraftwerke.LOGGER.info("Unterbrochene Videoaufnahme: Zustand davor wird wiederhergestellt");
+				data.recordingBackup.restore(player);
+				setRecordingBackup(null);
+				return;
+			}
+		}
+	}
+
 	/** Meldung eines RDB-Controllers über seinen Multiblock-Zustand. */
 	public void reportReactorVessel(BlockPos controller, boolean formed) {
 		boolean changed = formed ? formedControllers.add(controller.asLong()) : formedControllers.remove(controller.asLong());
@@ -173,6 +192,9 @@ public final class PlantManager {
 	private void tick() {
 		if (isRecording()) {
 			return;
+		}
+		if (data.recordingBackup != null) {
+			restoreAfterCrash();
 		}
 		tickCounter++;
 		if (tickCounter % SIMULATION_INTERVAL_TICKS == 0) {

@@ -29,9 +29,18 @@ public class AtomkraftwerkeClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		ClientPlayNetworking.registerGlobalReceiver(PlantSnapshotPayload.TYPE,
-				(payload, context) -> ClientPlantCache.accept(payload.snapshot()));
+				(payload, context) -> {
+					// Während der Aufnahme liefert der Recorder die Werte; verspätete Pakete zeigen noch die alte Anlage.
+					if (!VideoRecorder.isActive()) {
+						ClientPlantCache.accept(payload.snapshot());
+					}
+				});
 		ClientPlayNetworking.registerGlobalReceiver(PlantHistoryPayload.TYPE,
-				(payload, context) -> ClientPlantCache.acceptHistory(payload));
+				(payload, context) -> {
+					if (!VideoRecorder.isActive()) {
+						ClientPlantCache.acceptHistory(payload);
+					}
+				});
 		ClientPlayNetworking.registerGlobalReceiver(StartVideoPayload.TYPE,
 				(payload, context) -> VideoRecorder.start(payload.scene()));
 		ParticleProviderRegistry.getInstance().register(ModParticles.STEAM, sprites ->

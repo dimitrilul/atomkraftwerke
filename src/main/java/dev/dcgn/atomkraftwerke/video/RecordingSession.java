@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Set;
@@ -34,14 +33,8 @@ public final class RecordingSession {
 	private final PlantManager plant;
 	private final BlockPos origin;
 	private final ServerLevel level;
-	private final GameType gameMode;
-	private final ServerLevel playerLevel;
-	private final Vec3 position;
-	private final float yaw;
-	private final float pitch;
-	private final boolean advanceTime;
-	private final boolean advanceWeather;
-	private final long clockTime;
+	private final RecordingBackup backup;
+	private final PlantSnapshot startSnapshot;
 
 	private RecordingSession(ServerPlayer player, BlockPos origin) {
 		this.player = player;
@@ -49,14 +42,10 @@ public final class RecordingSession {
 		this.plant = PlantManager.get(server);
 		this.origin = origin;
 		this.level = server.overworld();
-		this.gameMode = player.gameMode();
-		this.playerLevel = player.level();
-		this.position = player.position();
-		this.yaw = player.getYRot();
-		this.pitch = player.getXRot();
-		this.advanceTime = level.getGameRules().get(GameRules.ADVANCE_TIME);
-		this.advanceWeather = level.getGameRules().get(GameRules.ADVANCE_WEATHER);
-		this.clockTime = level.getOverworldClockTime();
+		this.backup = RecordingBackup.of(player);
+		plant.setRecordingBackup(backup);
+		plant.beginRecording();
+		this.startSnapshot = plant.snapshot();
 	}
 
 	/** Beginnt die Aufnahme oder liefert {@code null}, wenn es keine Demonstrationsanlage gibt. */
@@ -67,7 +56,6 @@ public final class RecordingSession {
 		}
 		RecordingSession s = new RecordingSession(player, plant.demoOrigin());
 		current = s;
-		plant.beginRecording();
 		player.setGameMode(GameType.SPECTATOR);
 		// Mitte der Anlage, damit alle Chunks geladen bleiben; die Kamera bewegt sich unabhängig davon.
 		player.teleportTo(s.level, s.origin.getX() + 15, s.origin.getY() + 45, s.origin.getZ() - 22, Set.of(), 0, 90, true);
@@ -87,6 +75,11 @@ public final class RecordingSession {
 
 	public BlockPos origin() {
 		return origin;
+	}
+
+	/** Anlage im Nennbetrieb, damit schon im Vorlauf der Dampf am Kühlturm stimmt. */
+	public PlantSnapshot startSnapshot() {
+		return startSnapshot;
 	}
 
 	public SceneStart startScene(VideoScene scene) {
@@ -139,11 +132,8 @@ public final class RecordingSession {
 		}
 		current = null;
 		plant.endRecording();
-		level.getGameRules().set(GameRules.ADVANCE_TIME, advanceTime, server);
-		level.getGameRules().set(GameRules.ADVANCE_WEATHER, advanceWeather, server);
-		command("time set " + clockTime);
-		player.teleportTo(playerLevel, position.x, position.y, position.z, Set.of(), yaw, pitch, true);
-		player.setGameMode(gameMode);
+		backup.restore(player);
+		plant.setRecordingBackup(null);
 	}
 
 	private void command(String command) {

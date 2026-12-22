@@ -5,22 +5,27 @@ import dev.dcgn.atomkraftwerke.client.video.VideoRecorder;
 import dev.dcgn.atomkraftwerke.controls.ConsoleAction;
 import dev.dcgn.atomkraftwerke.controls.ConsoleType;
 import dev.dcgn.atomkraftwerke.demo.DemoPlantBuilder;
+import dev.dcgn.atomkraftwerke.simulation.Measurement;
 import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
+import dev.dcgn.atomkraftwerke.video.RecordingSession;
 import dev.dcgn.atomkraftwerke.video.VideoScript;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -36,6 +41,13 @@ public class VideoGameTest implements FabricClientGameTest {
 		if (!ScreenshotGameTest.enabled("video")) {
 			return;
 		}
+		// Der Screenshot-Test blendet die Oberfläche aus und läuft unter Umständen vorher.
+		ctx.runOnClient(mc -> mc.options.hideGui = false);
+		try {
+			crashDuringRecording(ctx);
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
 		try (TestSingleplayerContext sp = ctx.worldBuilder().adjustSettings(ScreenshotGameTest::flatCreative).create()) {
 			TestServerContext server = sp.getServer();
 			server.runCommand("execute in minecraft:overworld positioned 0 " + GROUND + " 0 run akw demo");
@@ -43,6 +55,65 @@ public class VideoGameTest implements FabricClientGameTest {
 			ctx.waitTicks(40);
 			desks(ctx, server);
 			record(ctx, server);
+		}
+	}
+
+	/**
+	 * Speichert die Welt mitten in einer Aufnahme und öffnet genau diesen Stand wieder, wie nach einem Absturz.
+	 * Prüft nebenbei, wo die Anlage automatisch gebaut wird.
+	 */
+	private static void crashDuringRecording(ClientGameTestContext ctx) throws IOException {
+		TestWorldSave save;
+		Path copy;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().adjustSettings(ScreenshotGameTest::flatCreative).create()) {
+			TestServerContext server = sp.getServer();
+			save = sp.getWorldSave();
+			// Unter einem Dach darf nicht automatisch gebaut werden, und eine Anlage im Nether zählt nicht.
+			server.runCommand("setblock 0 " + (GROUND + 5) + " 0 minecraft:stone");
+			server.runCommand("tp @a 0.5 " + GROUND + " 0.5");
+			server.runCommand("execute as @a run akw video szene 1");
+			ctx.waitTicks(20);
+			check(!ctx.computeOnClient(mc -> VideoRecorder.isActive()), "keine Aufnahme auf bebautem Platz");
+			server.runCommand("execute in minecraft:the_nether positioned 0 60 0 run akw demo");
+			check(server.computeOnServer(s -> PlantManager.get(s).demoOrigin() == null), "Anlage im Nether nicht für das Video gemerkt");
+			server.runCommand("execute in minecraft:overworld positioned 0 " + GROUND + " 0 run akw demo");
+			server.runCommand("time set 1000");
+			server.runCommand("akw notabschaltung");
+			ctx.waitTicks(20);
+			copy = server.computeOnServer(s -> {
+				// Fabrics Testwelten halten die Tageszeit an; hier soll sie laufen, damit der Unterschied sichtbar ist.
+				s.overworld().getGameRules().set(GameRules.ADVANCE_TIME, true, s);
+				RecordingSession session = RecordingSession.begin(s.getPlayerList().getPlayers().getFirst());
+				check(session.startSnapshot().get(Measurement.HEAT_REJECTION) > 1900, "Vorlauf mit Nennbetrieb");
+				s.saveEverything(true, true, true);
+				Path target = Files.createTempDirectory("akw-absturz");
+				copyTree(save.getSaveDirectory(), target);
+				session.finish();
+				return target;
+			});
+		}
+		copyTree(copy, save.getSaveDirectory());
+		try (TestSingleplayerContext sp = save.open()) {
+			ctx.waitTicks(20);
+			TestServerContext server = sp.getServer();
+			check(server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().gameMode()) == GameType.CREATIVE,
+					"Spielmodus nach Absturz wiederhergestellt");
+			check(server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getY()) < GROUND + 2, "Position nach Absturz wiederhergestellt");
+			check(server.computeOnServer(s -> s.overworld().getGameRules().get(GameRules.ADVANCE_TIME)), "Tageszeit läuft nach Absturz weiter");
+			check(server.computeOnServer(s -> s.overworld().getOverworldClockTime()) < 2000, "Uhrzeit nach Absturz wiederhergestellt");
+		}
+	}
+
+	private static void copyTree(Path from, Path to) throws IOException {
+		try (Stream<Path> paths = Files.walk(from)) {
+			for (Path p : paths.toList()) {
+				Path target = to.resolve(from.relativize(p).toString());
+				if (Files.isDirectory(p)) {
+					Files.createDirectories(target);
+				} else if (!p.getFileName().toString().equals("session.lock")) {
+					Files.copy(p, target, StandardCopyOption.REPLACE_EXISTING);
+				}
+			}
 		}
 	}
 
