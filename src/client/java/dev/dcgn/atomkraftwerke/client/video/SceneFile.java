@@ -1,0 +1,86 @@
+package dev.dcgn.atomkraftwerke.client.video;
+
+import com.mojang.blaze3d.platform.NativeImage;
+
+import java.io.IOException;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+
+/**
+ * Videodatei einer Szene. Bilder werden parallel kodiert, aber in der Reihenfolge der Aufnahme geschrieben.
+ * Der Aufrufer begrenzt über den Zähler {@code pending}, wie viele Bilder gleichzeitig im Speicher liegen.
+ */
+final class SceneFile {
+	private static final CompletableFuture<byte[]> END = CompletableFuture.completedFuture(new byte[0]);
+
+	private final VideoWriter writer;
+	private final ExecutorService encoders;
+	private final BlockingQueue<CompletableFuture<byte[]>> queue = new LinkedBlockingQueue<>();
+	private final AtomicInteger pending;
+	private final CompletableFuture<Void> done = new CompletableFuture<>();
+	private volatile boolean aborted;
+
+	SceneFile(VideoWriter writer, ExecutorService encoders, AtomicInteger pending) {
+		this.writer = writer;
+		this.encoders = encoders;
+		this.pending = pending;
+		Thread thread = new Thread(this::run, "AKW-Videodatei");
+		thread.setDaemon(true);
+		thread.start();
+	}
+
+	/** Reserviert den Platz für das nächste Bild; das Ergebnis nimmt das Bild später entgegen. */
+	Consumer<NativeImage> nextFrame() {
+		CompletableFuture<byte[]> slot = new CompletableFuture<>();
+		pending.incrementAndGet();
+		queue.add(slot);
+		return image -> encoders.execute(() -> {
+			try (image) {
+				slot.complete(aborted ? new byte[0] : writer.encode(image.getPixels()));
+			} catch (Throwable e) {
+				slot.completeExceptionally(e);
+			}
+		});
+	}
+
+	private void run() {
+		try {
+			for (CompletableFuture<byte[]> slot = queue.take(); slot != END; slot = queue.take()) {
+				byte[] frame = slot.get();
+				if (!aborted) {
+					writer.write(frame);
+				}
+				pending.decrementAndGet();
+			}
+			if (aborted) {
+				writer.abort();
+				done.completeExceptionally(new IOException("abgebrochen"));
+			} else {
+				writer.close();
+				done.complete(null);
+			}
+		} catch (Throwable e) {
+			aborted = true;
+			writer.abort();
+			done.completeExceptionally(e);
+		}
+	}
+
+	/** Keine weiteren Bilder; {@link #done()} meldet, wann die Datei fertig ist. */
+	void finish() {
+		queue.add(END);
+	}
+
+	void abort() {
+		aborted = true;
+		queue.add(END);
+	}
+
+	CompletableFuture<Void> done() {
+		return done;
+	}
+}

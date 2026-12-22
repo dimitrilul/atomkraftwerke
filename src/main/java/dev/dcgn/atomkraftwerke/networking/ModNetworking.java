@@ -10,5 +10,6 @@ public final class ModNetworking {
 	public static void init() {
 		PayloadTypeRegistry.clientboundPlay().register(PlantSnapshotPayload.TYPE, PlantSnapshotPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlantHistoryPayload.TYPE, PlantHistoryPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(StartVideoPayload.TYPE, StartVideoPayload.CODEC);
 	}
 }

@@ -5,6 +5,7 @@ import dev.dcgn.atomkraftwerke.networking.ModNetworking;
 import dev.dcgn.atomkraftwerke.registry.ModBlockEntities;
 import dev.dcgn.atomkraftwerke.registry.ModBlocks;
 import dev.dcgn.atomkraftwerke.registry.ModCreativeTab;
+import dev.dcgn.atomkraftwerke.registry.ModParticles;
 import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -25,6 +26,7 @@ public class Atomkraftwerke implements ModInitializer {
 	public void onInitialize() {
 		ModBlocks.init();
 		ModBlockEntities.init();
+		ModParticles.init();
 		ModCreativeTab.init();
 		ModNetworking.init();
 		PlantManager.init();

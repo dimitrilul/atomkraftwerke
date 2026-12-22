@@ -5,7 +5,9 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.dcgn.atomkraftwerke.demo.DemoPlantBuilder;
+import dev.dcgn.atomkraftwerke.networking.StartVideoPayload;
 import dev.dcgn.atomkraftwerke.simulation.CommandType;
 import dev.dcgn.atomkraftwerke.simulation.ControlCommand;
 import dev.dcgn.atomkraftwerke.simulation.DerivedValues;
@@ -14,18 +16,24 @@ import dev.dcgn.atomkraftwerke.simulation.Scenario;
 import dev.dcgn.atomkraftwerke.simulation.SimulationEngine;
 import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
 import dev.dcgn.atomkraftwerke.util.GermanFormat;
+import dev.dcgn.atomkraftwerke.video.VideoScene;
+import dev.dcgn.atomkraftwerke.video.VideoScript;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.Arrays;
 
 /**
  * Operator-Befehl {@code /akw} für Szenarien, Zeitraffer und Bedienung ohne Konsole
- * (siehe docs/project.md, Abschnitt 6.9). Die Bedienkonsolen folgen in M4.
+ * (siehe docs/project.md, Abschnitt 6.9).
  */
 public final class AkwCommand {
 	private AkwCommand() {
@@ -65,7 +73,12 @@ public final class AkwCommand {
 								"Kühlwasserpumpe gestartet")))
 						.then(Commands.literal("stopp").executes(c -> send(c, ControlCommand.of(CommandType.COOLING_PUMP_STOP),
 								"Kühlwasserpumpe gestoppt"))))
-				.then(Commands.literal("demo").executes(AkwCommand::demo)));
+				.then(Commands.literal("demo").executes(AkwCommand::demo))
+				.then(Commands.literal("video").executes(c -> video(c, 0))
+						.then(Commands.literal("liste").executes(AkwCommand::videoList))
+						.then(Commands.literal("szene")
+								.then(Commands.argument("nummer", IntegerArgumentType.integer(1, VideoScript.SCENES.size()))
+										.executes(c -> video(c, IntegerArgumentType.getInteger(c, "nummer")))))));
 	}
 
 	private static int send(CommandContext<CommandSourceStack> c, ControlCommand command, String message) {
@@ -101,6 +114,46 @@ public final class AkwCommand {
 				+ "\nSimulationszeit: " + GermanFormat.duration(s.simulationTime) + ", Zeitraffer "
 				+ GermanFormat.number(s.timeScale, 0) + "×";
 		c.getSource().sendSuccess(() -> Component.literal(text), false);
+		return 1;
+	}
+
+	/** Startet die Videoaufnahme auf dem Client des Spielers; bei Bedarf wird vorher die Demonstrationsanlage gebaut. */
+	private static int video(CommandContext<CommandSourceStack> c, int scene) throws CommandSyntaxException {
+		CommandSourceStack source = c.getSource();
+		ServerPlayer player = source.getPlayerOrException();
+		if (!source.getServer().isSingleplayerOwner(player.nameAndId())) {
+			source.sendFailure(Component.literal("Die Videoaufnahme geht nur im Einzelspielermodus."));
+			return 0;
+		}
+		PlantManager plant = PlantManager.get(source.getServer());
+		ServerLevel level = source.getServer().overworld();
+		BlockPos origin = plant.demoOrigin();
+		if (origin == null) {
+			// Außerhalb einer Flachwelt würde der Bau ungefragt Gelände zerstören.
+			if (!level.isFlat() || player.level() != level) {
+				source.sendFailure(Component.literal("Es gibt noch keine Demonstrationsanlage. Bitte zuerst /akw demo an einer "
+						+ "ebenen Stelle der Oberwelt ausführen (am besten in einer Flachwelt)."));
+				return 0;
+			}
+			BlockPos feet = player.blockPosition();
+			level.getChunk(feet);
+			origin = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, feet);
+			DemoPlantBuilder.build(level, origin, Direction.NORTH);
+		} else if (plant.demoVersion() < DemoPlantBuilder.VERSION) {
+			DemoPlantBuilder.build(level, origin, Direction.NORTH);
+		}
+		ServerPlayNetworking.send(player, new StartVideoPayload(scene));
+		return 1;
+	}
+
+	private static int videoList(CommandContext<CommandSourceStack> c) {
+		StringBuilder text = new StringBuilder("Szenen des Erklärvideos:");
+		for (VideoScene s : VideoScript.SCENES) {
+			text.append("\n").append(s.number()).append(". ").append(s.title()).append(" (")
+					.append(Math.round(s.duration())).append(" s)");
+		}
+		text.append("\nGesamt: ").append(GermanFormat.number(VideoScript.totalDuration() / 60, 1)).append(" Minuten");
+		c.getSource().sendSuccess(() -> Component.literal(text.toString()), false);
 		return 1;
 	}
 

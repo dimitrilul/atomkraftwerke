@@ -1510,11 +1510,11 @@ Das MVP ist der kleinste Stand, mit dem das Schulvideo vollständig gedreht werd
 | E8 | Virtuelle Auflösung pro Monitorblock | **entschieden: 64 Pixel** | M3 |
 | E9 | Anlagen-Zuordnung | **entschieden: eine Anlage pro Welt** (siehe [11.6](#116-zuordnung-zur-anlage)) | M2 |
 | E10 | Simulation bei ungeladenem Anlagen-Chunk | weiterlaufen (Vorschlag) oder pausieren | M5 |
-| E11 | Berechtigungen für Bedienung | alle Spieler oder nur Operatoren | M4 |
+| E11 | Berechtigungen für Bedienung | **entschieden:** Pulte für alle Spieler, `/akw` nur für Operatoren | M4 |
 | E12 | Konfigurationsformat | eigene JSON-Datei ohne Zusatzbibliothek (Vorschlag) oder optionale Konfigurationsbibliothek | M1 |
 | E13 | Zeitrafferbereich und Standardwert | z. B. 1× bis 60× | M1 |
 | E14 | Simulations- und Synchronisierungsrate | Ausgangswerte 10 Hz und 4 Hz, nach Profiling | M6 |
-| E15 | Name des Operator-Befehls | Vorschlag `/akw` | M4 |
+| E15 | Name des Operator-Befehls | **entschieden:** `/akw` | M4 |
 | E16 | Sprachen | Deutsch fest; Englisch offen | M0 |
 | E17 | Herkunft und Lizenz von Sounds | eigene Aufnahmen oder freie Quellen mit geeigneter Lizenz | M6 |
 | E18 | Nutzung und Lizenzbedingungen von ResourcePack.ai-Assets | vor Aufnahme in die Mod prüfen | M2 |
@@ -1568,6 +1568,8 @@ Das MVP ist der kleinste Stand, mit dem das Schulvideo vollständig gedreht werd
 ---
 
 ## 20. Videokonzept
+
+Umgesetzt: [Drehbuch mit Sprechertext](drehbuch.md), [Anleitung zum Export](video.md).
 
 Vorschlag für den Ablauf des 2–6-minütigen Videos. Die Szenen zeigen, welche Funktionen der Mod für das Video gebraucht werden.
 

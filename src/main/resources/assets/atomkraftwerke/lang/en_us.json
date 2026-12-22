@@ -14,5 +14,6 @@
   "block.atomkraftwerke.insulated_pipe": "Insulated Pipe",
   "block.atomkraftwerke.monitor": "Monitor",
   "block.atomkraftwerke.control_desk": "Control Desk",
+  "block.atomkraftwerke.steam_outlet": "Steam Outlet",
   "itemGroup.atomkraftwerke": "Nuclear Power Plants"
 }

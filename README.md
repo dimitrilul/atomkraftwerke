@@ -11,7 +11,7 @@
 <!-- Platzhalter: Build-, Release- und Download-Badges ergänzen, sobald CI und Veröffentlichungen existieren. -->
 
 > [!NOTE]
-> Das Projekt ist **in Entwicklung**. Simulationskern, Maschinenblöcke und Monitore (M1 bis M3) sind umgesetzt; Bedienkonsolen, Multiplayer-Feinschliff und Veröffentlichung folgen. Den aktuellen Stand und die Bedienung über den Befehl `/akw` beschreibt [docs/umsetzung.md](docs/umsetzung.md).
+> Das Projekt ist **in Entwicklung**. Simulationskern, Maschinenblöcke, Monitore und Leitwarte (M1 bis M4) sowie der Videoexport sind umgesetzt; Multiplayer-Feinschliff und Veröffentlichung folgen. Den aktuellen Stand und die Bedienung über den Befehl `/akw` beschreibt [docs/umsetzung.md](docs/umsetzung.md).
 
 ---
 
@@ -63,6 +63,10 @@ Die Mod soll **keine verpflichtenden Abhängigkeiten** zu anderen Gameplay- oder
 6. Alarm- und Warnungsübersicht
 7. Stromerzeugung
 
+## Erklärvideo aufnehmen
+
+Der Befehl `/akw video` nimmt im Einzelspielermodus alle zehn Szenen des Erklärvideos auf (zusammen gut 5½ Minuten) und speichert jede als eigene Videodatei mit Untertiteln. Anleitung: [docs/video.md](docs/video.md).
+
 ## Visuelle Designphilosophie
 
 Die Mod behält die typische **Minecraft-Ästhetik** bei und stellt darin **realistische, moderne Industrieanlagen** dar: blockbasierte Architektur, technisch plausible Maschinen, eine glaubwürdige Leitwarte mit großen Wandbildschirmen und Bedienplätzen. Science-Fiction-Elemente sind bewusst ausgeschlossen.
@@ -90,9 +94,9 @@ Vermieden werden übermäßige Farbverläufe, Neon-Effekte, Hologramme und unnö
 | **M1** – Simulationskern | Reaktorzustand, Kernspaltungsmodell, Wärme, Kühlkreisläufe, Energieumwandlung | erledigt |
 | **M2** – Physische Maschinen | Blöcke, Block Entities, 3D-Modelle, Multiblock-Strukturen | erledigt (MVP) |
 | **M3** – Bildschirm-Rendering | Monitorblöcke, World-Space-Rendering, Dashboards, Live-Messwerte | erledigt |
-| **M4** – Leitwarte | Bedienkonsolen, Interaktionen, Alarmmanagement, Notabschaltung | geplant |
+| **M4** – Leitwarte | Bedienkonsolen, Interaktionen, Alarmmanagement, Notabschaltung | erledigt (MVP) |
 | **M5** – Multiplayer | Serverzustand, Synchronisierung, Speicherung, Multiplayer-Tests | geplant |
-| **M6** – Fertigstellung | Optimierung, visuelle Überarbeitung, Tests, Videoproduktion | geplant |
+| **M6** – Fertigstellung | Optimierung, visuelle Überarbeitung, Tests, Videoproduktion | Videoexport erledigt, Rest geplant |
 
 Ziele, Ergebnisse, Abhängigkeiten und Abnahmekriterien je Meilenstein stehen in der [Projektspezifikation](docs/project.md#15-entwicklungs-roadmap).
 
@@ -122,7 +126,7 @@ cd atomkraftwerke
 |---|---|
 | Projektdokumentation | in Arbeit |
 | Fabric-Projekt | baut, Unit-Tests und Client-Gametest mit Screenshots |
-| Quellcode | Simulationskern, Blöcke, Multiblock, Monitore, Befehl `/akw` |
+| Quellcode | Simulationskern, Blöcke, Multiblock, Monitore, Bedienpulte, Videoexport, Befehl `/akw` |
 | Assets (Texturen, Modelle, Sounds) | erste Texturen und Modelle, keine Sounds |
 | Veröffentlichung | keine |
 | Minecraft-/Fabric-Version | **26.1.2** (entschieden) |

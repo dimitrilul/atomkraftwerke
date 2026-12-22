@@ -13,10 +13,19 @@ public enum ScreenType {
 	SECONDARY_LOOP("Sekundärkreislauf", EnumSet.of(PlantSystem.SECONDARY_LOOP, PlantSystem.COOLING)),
 	TURBINE_GENERATOR("Turbine und Generator", EnumSet.of(PlantSystem.TURBINE_GENERATOR)),
 	ALARMS("Alarme und Warnungen", EnumSet.allOf(PlantSystem.class)),
-	POWER_GENERATION("Stromerzeugung", EnumSet.of(PlantSystem.TURBINE_GENERATOR, PlantSystem.REACTOR));
+	POWER_GENERATION("Stromerzeugung", EnumSet.of(PlantSystem.TURBINE_GENERATOR, PlantSystem.REACTOR)),
+	/** Animierte Erklärtafeln für Unterricht und Video (unabhängig von den Anlagendaten). */
+	LESSON_CHEMISTRY("Verbrennung"),
+	LESSON_FISSION("Kernspaltung"),
+	LESSON_CHAIN("Kettenreaktion"),
+	LESSON_ENERGY("Energieumwandlung");
 
 	private final String germanName;
 	private final Set<PlantSystem> systems;
+
+	ScreenType(String germanName) {
+		this(germanName, EnumSet.noneOf(PlantSystem.class));
+	}
 
 	ScreenType(String germanName, Set<PlantSystem> systems) {
 		this.germanName = germanName;
@@ -25,6 +34,11 @@ public enum ScreenType {
 
 	public String germanName() {
 		return germanName;
+	}
+
+	/** Erklärtafel mit Animation statt Messwerten. */
+	public boolean isLesson() {
+		return ordinal() >= LESSON_CHEMISTRY.ordinal();
 	}
 
 	public Set<PlantSystem> systems() {

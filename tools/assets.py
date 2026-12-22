@@ -27,6 +27,7 @@ simple('fuel_assembly', {'parent': 'minecraft:block/cube_column', 'textures': {'
 simple('control_rod_drive', {'parent': 'minecraft:block/cube_column', 'textures': {'side': t('control_rod_drive'), 'end': t('control_rod_drive_top')}})
 simple('pressurizer', {'parent': 'minecraft:block/cube_column', 'textures': {'side': t('pressurizer'), 'end': t('reactor_vessel_casing')}})
 simple('steam_generator', {'parent': 'minecraft:block/cube_column', 'textures': {'side': t('steam_generator'), 'end': t('pressurizer')}})
+simple('steam_outlet', {'parent': 'minecraft:block/cube_column', 'textures': {'side': t('condenser'), 'end': t('pipe_end')}})
 simple('condenser', {'parent': 'minecraft:block/cube_all', 'textures': {'all': t('condenser')}})
 
 for name in ('coolant_pump', 'cooling_water_pump', 'turbine', 'generator'):
@@ -66,15 +67,16 @@ names_de = {
     'reactor_controller': 'Reaktordruckbehälter-Controller', 'coolant_pump': 'Hauptkühlmittelpumpe', 'pressurizer': 'Druckhalter',
     'steam_generator': 'Dampferzeuger', 'turbine': 'Turbine', 'generator': 'Generator', 'condenser': 'Kondensator',
     'cooling_water_pump': 'Kühlwasserpumpe', 'pipe': 'Rohrleitung', 'insulated_pipe': 'Isolierte Rohrleitung',
-    'monitor': 'Monitor', 'control_desk': 'Bedienpult'}
+    'monitor': 'Monitor', 'control_desk': 'Bedienpult', 'steam_outlet': 'Dampfauslass'}
 names_en = {
     'reactor_vessel_casing': 'Reactor Pressure Vessel Casing', 'fuel_assembly': 'Fuel Assembly', 'control_rod_drive': 'Control Rod Drive',
     'reactor_controller': 'Reactor Pressure Vessel Controller', 'coolant_pump': 'Reactor Coolant Pump', 'pressurizer': 'Pressurizer',
     'steam_generator': 'Steam Generator', 'turbine': 'Turbine', 'generator': 'Generator', 'condenser': 'Condenser',
     'cooling_water_pump': 'Cooling Water Pump', 'pipe': 'Pipe', 'insulated_pipe': 'Insulated Pipe',
-    'monitor': 'Monitor', 'control_desk': 'Control Desk'}
+    'monitor': 'Monitor', 'control_desk': 'Control Desk', 'steam_outlet': 'Steam Outlet'}
 for n in names_de: item(n)
 de = {f'block.{NS}.{k}': v for k, v in names_de.items()}; de['itemGroup.atomkraftwerke'] = 'Atomkraftwerke'
 en = {f'block.{NS}.{k}': v for k, v in names_en.items()}; en['itemGroup.atomkraftwerke'] = 'Nuclear Power Plants'
 w('lang/de_de.json', de); w('lang/en_us.json', en)
+w('particles/steam.json', {'textures': [f'{NS}:steam_{i}' for i in range(4)]})
 print('ok')

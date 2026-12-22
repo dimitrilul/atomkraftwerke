@@ -1,6 +1,6 @@
-# Umsetzungsstand M1 bis M3
+# Umsetzungsstand M1 bis M4
 
-Diese Datei beschreibt, was in den Meilensteinen M1 (Simulationskern), M2 (Physische Maschinen) und M3 (Bildschirm-Rendering) umgesetzt wurde und wo die Umsetzung bewusst von der [Projektspezifikation](project.md) abweicht. Die Spezifikation bleibt die Referenz für die Ziele.
+Diese Datei beschreibt, was in den Meilensteinen M1 (Simulationskern), M2 (Physische Maschinen), M3 (Bildschirm-Rendering) und M4 (Leitwarte) sowie für den Videoexport umgesetzt wurde und wo die Umsetzung bewusst von der [Projektspezifikation](project.md) abweicht. Die Spezifikation bleibt die Referenz für die Ziele.
 
 ## Überblick
 
@@ -10,10 +10,27 @@ Diese Datei beschreibt, was in den Meilensteinen M1 (Simulationskern), M2 (Physi
 | M1 Simulationskern | abgeschlossen, 26 Unit-Tests (mit Alarmen und Zahlenformat) | `simulation`, `reactor`, `cooling`, `energy`, `alarms` |
 | M2 Physische Maschinen | abgeschlossen (MVP-Umfang) | `registry`, `blocks`, `blockentity`, `multiblock`, `simulation.server` |
 | M3 Bildschirm-Rendering | abgeschlossen (alle sieben Bildschirmtypen) | `monitors`, `networking`, `client.rendering`, `client.screens` |
+| M4 Leitwarte | abgeschlossen (MVP-Umfang) | `controls`, `ControlDeskBlock`, `ControlDeskRenderer` |
+| Videoexport (aus M6) | abgeschlossen, siehe [video.md](video.md) | `video`, `client.video`, `client.mixin` |
 
 ## Bedienung im Spiel
 
-Bis zur Leitwarte in M4 wird die Anlage über den Operator-Befehl `/akw` bedient.
+### Bedienpulte
+
+Rechtsklick auf eine Taste auf der Oberseite des Pults löst die Handlung aus. Schleichen und Rechtsklick wechselt den Konsolentyp.
+
+| Konsole | Bedienelemente |
+|---|---|
+| Überwachungsstation | nur Anzeige |
+| Reaktorsteuerung | Steuerstäbe um 5 % einfahren oder ausfahren |
+| Notabschaltung | NOT-AUS (erster Klick öffnet die Schutzkappe, zweiter löst aus; die Kappe schließt nach 10 s), Rücksetzen |
+| Kühlmittelpumpen | Pumpen 1 bis 4 ein und aus |
+| Kühlwasser | Kühlwasserpumpe ein und aus |
+| Alarmkonsole | Alarme einzeln oder alle quittieren |
+
+### Befehle
+
+Für Szenarien, Zeitraffer und Video gibt es den Operator-Befehl `/akw`. Auch Stäbe, Pumpen und Notabschaltung lassen sich damit bedienen.
 
 | Befehl | Wirkung |
 |---|---|
@@ -26,7 +43,14 @@ Bis zur Leitwarte in M4 wird die Anlage über den Operator-Befehl `/akw` bedient
 | `/akw quittieren` | Alle Alarme quittieren |
 | `/akw pumpe <1–4> start\|stopp` | Hauptkühlmittelpumpe schalten |
 | `/akw kuehlwasser start\|stopp` | Kühlwasserpumpe schalten |
+| `/akw video` | Alle Szenen des Erklärvideos aufnehmen; `/akw video szene <1–10>` nur eine, `/akw video liste` zeigt die Szenen |
 | `/akw demo` | Demonstrationsanlage nördlich der eigenen Position bauen |
+
+Demonstrationsanlage: `/akw demo` baut ein eingezäuntes Werksgelände von 109 × 63 Blöcken mit Straße, Parkplatz, Rasen und Bäumen. Alles, was dort steht, wird ersetzt; vorgesehen ist eine Flachwelt.
+
+Dampfauslass: Dieser Block erzeugt die weißen Schwaden über dem Kühlturm. Ihre Stärke folgt der Abwärme der Anlage.
+
+Erklärtafeln: Monitore haben zusätzlich vier animierte Bildschirmtypen (Verbrennung, Kernspaltung, Kettenreaktion, Energieumwandlung). In der Demonstrationsanlage hängen sie im Infozentrum westlich der Leitwarte.
 
 Monitore: Schleichen und Rechtsklick wechselt den Bildschirmtyp. Benachbarte Monitore mit gleicher Ausrichtung und gleichem Typ bilden automatisch eine rechteckige Monitorwand.
 
@@ -63,6 +87,12 @@ Diagnose: `./gradlew trace -PtraceArgs="TEMPERATURE_RISE 300 20"` gibt den Verla
 - Ab 48 Blöcken Entfernung wird nur noch eine vereinfachte Fläche ohne Text gezeichnet (Detailstufe).
 - Monitorwände werden ohne Sichtbarkeitsprüfung pro Abschnitt gezeichnet, damit eine Wand nicht verschwindet, wenn nur ihr Master-Block außerhalb des Bildes liegt.
 
+### Leitwarte (Abschnitt 9)
+
+- Statt eines eigenen Pakets `ControlActionPayload` nutzt die Bedienung den normalen Rechtsklick auf Blöcke. Er überträgt die Trefferposition, und Minecraft prüft die Reichweite schon auf dem Server. Das Bedienelement bestimmt allein der Server; ein Client kann also keine unerlaubten Aktionen senden.
+- Entscheidung E11: Alle Spieler dürfen die Pulte bedienen. Der Befehl `/akw` bleibt Operatoren vorbehalten.
+- Nicht umgesetzt (optional): Drehzahl der Pumpen am Pult, Hupe, Szenariokonsole als Block und eine eigene Ratenbegrenzung.
+
 ### Multiplayer (Abschnitt 12)
 
 - Snapshots gehen derzeit an alle Spieler der Welt, nicht nur an Spieler in Reichweite der Leitwarte. Bei einer Anlage pro Welt ist die Datenmenge klein (etwa 150 Byte bei 4 Hz). Die Reichweitenbegrenzung folgt in M5.
@@ -72,6 +102,9 @@ Diagnose: `./gradlew trace -PtraceArgs="TEMPERATURE_RISE 300 20"` gibt den Verla
 
 - `./gradlew test` führt die Unit-Tests aus (Simulationskern, Alarme, Zahlenformat).
 - `./gradlew runClientGameTest` startet einen Client, baut die Demonstrationsanlage in einer Flachwelt, spielt die Videoszenen durch und legt Screenshots unter `build/run/clientGameTest/screenshots` ab. Im Container ohne Grafikkarte: `xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest`.
+
+- `./gradlew runClientGameTest -PgameArgs="-Dakw.test=video"` bedient die Pulte mit echten Klicks und nimmt das Video auf. Mit `-Dakw.test=screenshots` laufen nur die Screenshots. Weitere Schalter: `-Dakw.test.scene=7`, `-Dakw.video.width`, `-Dakw.video.height`, `-Dakw.video.fps` und `-Dakw.video.format=mov`. Ohne Grafikkarte kleine Werte wählen, z. B. 800 × 450 bei 2 Bildern pro Sekunde.
+- Unit-Tests prüfen für jede Szene, dass die Simulation zeigt, was der Sprechertext sagt.
 
 ## Screenshots
 

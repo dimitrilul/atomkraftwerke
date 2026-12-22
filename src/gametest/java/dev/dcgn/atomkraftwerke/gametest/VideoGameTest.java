@@ -1,0 +1,111 @@
+package dev.dcgn.atomkraftwerke.gametest;
+
+import dev.dcgn.atomkraftwerke.blockentity.ControlDeskBlockEntity;
+import dev.dcgn.atomkraftwerke.client.video.VideoRecorder;
+import dev.dcgn.atomkraftwerke.controls.ConsoleAction;
+import dev.dcgn.atomkraftwerke.controls.ConsoleType;
+import dev.dcgn.atomkraftwerke.demo.DemoPlantBuilder;
+import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
+import dev.dcgn.atomkraftwerke.video.VideoScript;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * Bedient die Pulte mit echten Klicks und nimmt das Video über {@code /akw video} auf.
+ * Szene wählen: {@code -Dakw.test.scene=7}. Im Container mit kleiner Auflösung und Bildrate starten.
+ */
+public class VideoGameTest implements FabricClientGameTest {
+	private static final int GROUND = -60;
+
+	@Override
+	public void runTest(ClientGameTestContext ctx) {
+		if (!ScreenshotGameTest.enabled("video")) {
+			return;
+		}
+		try (TestSingleplayerContext sp = ctx.worldBuilder().adjustSettings(ScreenshotGameTest::flatCreative).create()) {
+			TestServerContext server = sp.getServer();
+			server.runCommand("execute in minecraft:overworld positioned 0 " + GROUND + " 0 run akw demo");
+			server.runCommand("tp @a 0.5 " + GROUND + " -7");
+			ctx.waitTicks(40);
+			desks(ctx, server);
+			record(ctx, server);
+		}
+	}
+
+	private static void desks(ClientGameTestContext ctx, TestServerContext server) {
+		click(ctx, ConsoleType.PUMPS, ConsoleAction.PUMP_STOP, 1);
+		check(server.computeOnServer(s -> !PlantManager.get(s).engine().state().pumpRunning[1]), "Pumpe 2 gestoppt");
+		click(ctx, ConsoleType.PUMPS, ConsoleAction.PUMP_START, 1);
+		check(server.computeOnServer(s -> PlantManager.get(s).engine().state().pumpRunning[1]), "Pumpe 2 gestartet");
+		click(ctx, ConsoleType.RODS, ConsoleAction.ROD_INSERT, 0);
+		check(server.computeOnServer(s -> PlantManager.get(s).engine().state().rodTarget > 0.39), "Stäbe fahren ein");
+		click(ctx, ConsoleType.SCRAM, ConsoleAction.SCRAM_BUTTON, 0);
+		check(server.computeOnServer(s -> !PlantManager.get(s).engine().state().scramActive), "erster Druck öffnet nur die Kappe");
+		click(ctx, ConsoleType.SCRAM, ConsoleAction.SCRAM_BUTTON, 0);
+		check(server.computeOnServer(s -> PlantManager.get(s).engine().state().scramActive), "zweiter Druck löst aus");
+		click(ctx, ConsoleType.ALARMS, ConsoleAction.ACKNOWLEDGE_ALL, 0);
+		check(server.computeOnServer(s -> PlantManager.get(s).engine().alarms().currentAlarms().stream()
+				.noneMatch(a -> a.state.name().equals("ACTIVE_UNACKNOWLEDGED"))), "Alarme quittiert");
+		// Kappe schließt sich nach 10 Sekunden von selbst.
+		ctx.waitTicks(210);
+		check(server.computeOnServer(s -> s.overworld().getBlockEntity(desk(ConsoleType.SCRAM)) instanceof ControlDeskBlockEntity be
+				&& !be.coverOpen()), "Kappe geschlossen");
+	}
+
+	private static BlockPos desk(ConsoleType type) {
+		return DemoPlantBuilder.desk(type).offset(0, GROUND, 0);
+	}
+
+	private static void click(ClientGameTestContext ctx, ConsoleType type, ConsoleAction action, int index) {
+		ConsoleType.Button b = type.buttons().get(type.indexOf(action, index));
+		BlockPos pos = desk(type);
+		double size = ConsoleType.SURFACE;
+		Vec3 hit = new Vec3(pos.getX() + (b.x() + b.w() / 2.0) / size, pos.getY() + 1, pos.getZ() + (b.y() + b.h() / 2.0) / size);
+		ctx.runOnClient(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, pos, false)));
+		ctx.waitTicks(4);
+	}
+
+	private static void record(ClientGameTestContext ctx, TestServerContext server) {
+		int scene = Integer.getInteger("akw.test.scene", 0);
+		double timeBefore = server.computeOnServer(s -> PlantManager.get(s).engine().state().simulationTime);
+		Path root = ctx.computeOnClient(mc -> mc.gameDirectory.toPath().resolve("atomkraftwerke-videos"));
+		server.runCommand("execute as @a run akw video" + (scene == 0 ? "" : " szene " + scene));
+		ctx.waitFor(mc -> VideoRecorder.isActive());
+		ctx.waitFor(mc -> !VideoRecorder.isActive(), 1_000_000);
+		ctx.waitTicks(10);
+		check(server.computeOnServer(s -> PlantManager.get(s).engine().state().scramActive), "Anlagenzustand wiederhergestellt");
+		check(server.computeOnServer(s -> PlantManager.get(s).engine().state().simulationTime) < timeBefore + 30, "Simulationszeit wiederhergestellt");
+		check(server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().gameMode()) == GameType.CREATIVE, "Spielmodus wiederhergestellt");
+		check(ctx.computeOnClient(mc -> !mc.options.hideGui), "Oberfläche wieder sichtbar");
+		try (Stream<Path> runs = Files.list(root)) {
+			Path newest = runs.max(Path::compareTo).orElseThrow();
+			try (Stream<Path> files = Files.list(newest)) {
+				List<String> names = files.map(p -> p.getFileName().toString()).sorted().toList();
+				long videos = names.stream().filter(n -> n.endsWith(".mov") || n.endsWith(".mp4")).count();
+				check(videos == (scene == 0 ? VideoScript.SCENES.size() : 1), "Videodateien: " + names);
+			}
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static void check(boolean condition, String what) {
+		if (!condition) {
+			throw new AssertionError("Nicht erfüllt: " + what);
+		}
+	}
+}

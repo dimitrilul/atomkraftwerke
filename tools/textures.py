@@ -1,5 +1,5 @@
 """Erzeugt die 16x16-Blocktexturen der Mod (Minecraft-Stil, industriell)."""
-import random, sys, os
+import math, random, sys, os
 from PIL import Image
 
 OUT = sys.argv[1]
@@ -197,3 +197,20 @@ frame(img, hexc('#a2a8ad'), hexc('#5e646a'))
 rect(img, 2, 2, 13, 3, hexc('#3a4047')); rect(img, 6, 8, 9, 9, hexc('#5e646a'))
 save(img, 'control_desk_front')
 print('ok')
+
+# Dampfschwaden (Partikel): weiche, weiße Wolken in vier Varianten
+PARTICLES = os.path.join(OUT, '..', 'particle')
+os.makedirs(PARTICLES, exist_ok=True)
+for variant in range(4):
+    rng = random.Random(100 + variant)
+    blobs = [(16 + rng.uniform(-6, 6), 16 + rng.uniform(-6, 6), rng.uniform(5, 9)) for _ in range(7)]
+    steam = Image.new('RGBA', (32, 32))
+    for y in range(32):
+        for x in range(32):
+            density = max(1 - math.hypot(x - bx, y - by) / br for bx, by, br in blobs)
+            if density <= 0:
+                continue
+            # oben hell, unten leicht schattiert; Deckkraft in Stufen, passend zum Pixelstil
+            tone = 255 - int(26 * y / 31) - rng.randrange(5)
+            steam.putpixel((x, y), (tone, tone, min(255, tone + 3), min(4, 1 + int(density * 6)) * 60))
+    steam.save(os.path.join(PARTICLES, f'steam_{variant}.png'))

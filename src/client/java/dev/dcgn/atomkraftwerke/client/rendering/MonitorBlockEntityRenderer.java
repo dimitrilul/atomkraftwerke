@@ -6,8 +6,10 @@ import dev.dcgn.atomkraftwerke.alarms.AlarmSeverity;
 import dev.dcgn.atomkraftwerke.alarms.AlarmState;
 import dev.dcgn.atomkraftwerke.blockentity.MonitorBlockEntity;
 import dev.dcgn.atomkraftwerke.blocks.MonitorBlock;
+import dev.dcgn.atomkraftwerke.client.ClientClock;
 import dev.dcgn.atomkraftwerke.client.ClientPlantCache;
 import dev.dcgn.atomkraftwerke.client.screens.DesignTokens;
+import dev.dcgn.atomkraftwerke.client.screens.LessonLayouts;
 import dev.dcgn.atomkraftwerke.client.screens.ScreenCanvas;
 import dev.dcgn.atomkraftwerke.client.screens.ScreenFrame;
 import dev.dcgn.atomkraftwerke.client.screens.ScreenLayouts;
@@ -19,7 +21,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -32,8 +33,6 @@ import org.jspecify.annotations.Nullable;
 public class MonitorBlockEntityRenderer implements BlockEntityRenderer<MonitorBlockEntity, MonitorRenderState> {
 	/** Virtuelle Pixel pro Block (Entscheidung E8). */
 	public static final int PIXELS_PER_BLOCK = 64;
-	private static final int FULL_BRIGHT = 0xF000F0;
-	private static final float LAYER_DEPTH = 0.15f;
 	/** Ab dieser Entfernung werden nur Hintergrund und Statusfarbe gezeichnet (Detailstufe). */
 	private static final double DETAIL_DISTANCE = 48;
 
@@ -73,22 +72,25 @@ public class MonitorBlockEntityRenderer implements BlockEntityRenderer<MonitorBl
 	private ScreenFrame frameFor(MonitorBlockEntity be, MonitorWall wall) {
 		PlantSnapshot s = ClientPlantCache.current();
 		ScreenType type = be.screenType();
-		boolean blink = s != null && hasUnacknowledgedCritical(s) && (System.currentTimeMillis() / 500) % 2 == 0;
-		long version = s == null ? -1 : ClientPlantCache.version();
+		boolean blink = s != null && hasUnacknowledgedCritical(s) && (ClientClock.millis() / 500) % 2 == 0;
+		// Erklärtafeln sind animiert und werden bis zu 30-mal pro Sekunde neu aufgebaut.
+		long version = type.isLesson() ? ClientClock.lessonMillis() / 33 : s == null ? -1 : ClientPlantCache.version();
 		if (be.clientRenderCache instanceof ScreenFrame cached
 				&& cached.matches(version, wall.width(), wall.height(), type.ordinal(), blink)) {
 			return cached;
 		}
 		int pxW = wall.width() * PIXELS_PER_BLOCK;
 		int pxH = wall.height() * PIXELS_PER_BLOCK;
-		boolean compact = wall.width() < 2;
+		boolean compact = wall.width() < 2 && !type.isLesson();
 		int canvasW = compact ? 96 : 192;
 		int canvasH = Math.round(Math.max(canvasW * 0.5f, Math.min(canvasW, canvasW * wall.height() / (float) wall.width())));
 		float scale = Math.min(pxW / (float) canvasW, pxH / (float) canvasH);
 		float offX = (pxW - canvasW * scale) / 2f;
 		float offY = (pxH - canvasH * scale) / 2f;
 		ScreenCanvas canvas = new ScreenCanvas(font, canvasW, canvasH);
-		if (s == null) {
+		if (type.isLesson()) {
+			LessonLayouts.draw(canvas, type, ClientClock.lessonMillis());
+		} else if (s == null) {
 			ScreenLayouts.noData(canvas);
 		} else {
 			ScreenLayouts.draw(canvas, type, s, blink, compact);
@@ -125,43 +127,9 @@ public class MonitorBlockEntityRenderer implements BlockEntityRenderer<MonitorBl
 		poseStack.scale(1f / PIXELS_PER_BLOCK, -1f / PIXELS_PER_BLOCK, 1f / PIXELS_PER_BLOCK);
 
 		// Rand der Wand (außerhalb der Zeichenfläche) in Hintergrundfarbe; 1 px Abstand zum Gehäuse
-		collector.submitCustomGeometry(poseStack, RenderTypes.textBackground(), (pose, buffer) -> {
-			quad(pose, buffer, 1, 1, pxW - 2, pxH - 2, 0, DesignTokens.BACKGROUND);
-		});
-
-		poseStack.translate(frame.offsetX, frame.offsetY, 0);
-		poseStack.scale(frame.scale, frame.scale, 1f);
-		final boolean simplified = state.simplified;
-		collector.submitCustomGeometry(poseStack, RenderTypes.textBackground(), (pose, buffer) -> {
-			float[] r = frame.rects;
-			int count = simplified ? Math.min(frame.rectCount, 8) : frame.rectCount;
-			for (int i = 0; i < count; i++) {
-				int o = i * 5;
-				quad(pose, buffer, r[o], r[o + 1], r[o + 2], r[o + 3], LAYER_DEPTH * (1 + r[o + 4]), frame.rectColors[i]);
-			}
-		});
-		if (!simplified) {
-			float textZ = LAYER_DEPTH * 6;
-			for (int i = 0; i < frame.textCount; i++) {
-				int o = i * 3;
-				float s = frame.textPos[o + 2];
-				poseStack.pushPose();
-				poseStack.translate(frame.textPos[o], frame.textPos[o + 1], textZ);
-				poseStack.scale(s, s, 1f);
-				collector.submitText(poseStack, 0, 0, frame.texts[i], false, Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT,
-						frame.textColors[i], 0, 0);
-				poseStack.popPose();
-			}
-		}
+		FramePainter.background(poseStack, collector, 1, 1, pxW - 2, pxH - 2, DesignTokens.BACKGROUND);
+		FramePainter.paint(poseStack, collector, frame, state.simplified);
 		poseStack.popPose();
-	}
-
-	private static void quad(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buffer, float x, float y, float w, float h,
-			float z, int color) {
-		buffer.addVertex(pose, x, y, z).setColor(color).setLight(FULL_BRIGHT);
-		buffer.addVertex(pose, x, y + h, z).setColor(color).setLight(FULL_BRIGHT);
-		buffer.addVertex(pose, x + w, y + h, z).setColor(color).setLight(FULL_BRIGHT);
-		buffer.addVertex(pose, x + w, y, z).setColor(color).setLight(FULL_BRIGHT);
 	}
 
 	@Override

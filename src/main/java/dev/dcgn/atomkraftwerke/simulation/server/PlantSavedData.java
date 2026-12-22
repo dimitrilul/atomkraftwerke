@@ -3,12 +3,16 @@ package dev.dcgn.atomkraftwerke.simulation.server;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.dcgn.atomkraftwerke.Atomkraftwerke;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
+import org.jspecify.annotations.Nullable;
+
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Persistenter Weltspeicher der Anlage (Variante A aus docs/project.md, Abschnitt 12.2).
@@ -18,7 +22,9 @@ public final class PlantSavedData extends SavedData {
 	public static final Codec<PlantSavedData> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.BYTE_BUFFER.optionalFieldOf("engine", ByteBuffer.allocate(0)).forGetter(d -> ByteBuffer.wrap(d.engineData)),
 			Codec.BOOL.optionalFieldOf("rpv_formed", false).forGetter(d -> d.rpvFormed),
-			Codec.LONG.listOf().optionalFieldOf("controllers", List.of()).forGetter(d -> d.controllers)
+			Codec.LONG.listOf().optionalFieldOf("controllers", List.of()).forGetter(d -> d.controllers),
+			BlockPos.CODEC.optionalFieldOf("demo_origin").forGetter(d -> Optional.ofNullable(d.demoOrigin)),
+			Codec.INT.optionalFieldOf("demo_version", 0).forGetter(d -> d.demoVersion)
 	).apply(i, PlantSavedData::new));
 
 	/**
@@ -31,16 +37,22 @@ public final class PlantSavedData extends SavedData {
 	byte[] engineData;
 	boolean rpvFormed;
 	List<Long> controllers;
+	/** Ursprung und Bauversion der zuletzt gebauten Demonstrationsanlage. */
+	@Nullable BlockPos demoOrigin;
+	int demoVersion;
 
 	public PlantSavedData() {
-		this(ByteBuffer.allocate(0), false, List.of());
+		this(ByteBuffer.allocate(0), false, List.of(), Optional.empty(), 0);
 	}
 
-	private PlantSavedData(ByteBuffer engine, boolean rpvFormed, List<Long> controllers) {
+	private PlantSavedData(ByteBuffer engine, boolean rpvFormed, List<Long> controllers,
+			Optional<BlockPos> demoOrigin, int demoVersion) {
 		byte[] bytes = new byte[engine.remaining()];
 		engine.duplicate().get(bytes);
 		this.engineData = bytes;
 		this.rpvFormed = rpvFormed;
 		this.controllers = List.copyOf(controllers);
+		this.demoOrigin = demoOrigin.orElse(null);
+		this.demoVersion = demoVersion;
 	}
 }

@@ -14,5 +14,6 @@
   "block.atomkraftwerke.insulated_pipe": "Isolierte Rohrleitung",
   "block.atomkraftwerke.monitor": "Monitor",
   "block.atomkraftwerke.control_desk": "Bedienpult",
+  "block.atomkraftwerke.steam_outlet": "Dampfauslass",
   "itemGroup.atomkraftwerke": "Atomkraftwerke"
 }

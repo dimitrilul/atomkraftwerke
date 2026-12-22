@@ -9,6 +9,7 @@ import dev.dcgn.atomkraftwerke.simulation.PlantSnapshot;
 import dev.dcgn.atomkraftwerke.simulation.SimulationEngine;
 import dev.dcgn.atomkraftwerke.simulation.SimulationParameters;
 import dev.dcgn.atomkraftwerke.simulation.PlantState;
+import dev.dcgn.atomkraftwerke.video.RecordingSession;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -16,6 +17,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -40,6 +43,8 @@ public final class PlantManager {
 	private final PlantSavedData data;
 	private SimulationEngine engine;
 	private final Set<Long> formedControllers = new HashSet<>();
+	/** Während einer Videoaufnahme: die eigentliche Anlage der Welt. */
+	private @Nullable SimulationEngine stateBeforeRecording;
 	private long sequence;
 	private int tickCounter;
 
@@ -65,6 +70,7 @@ public final class PlantManager {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> instance = new PlantManager(server));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			if (instance != null) {
+				RecordingSession.abort();
 				instance.writeData();
 			}
 		});
@@ -96,9 +102,68 @@ public final class PlantManager {
 		engine.submit(command);
 	}
 
+	/** Wendet einen Befehl sofort an (nur Server-Thread) und meldet, ob er angenommen wurde. */
+	public boolean perform(ControlCommand command) {
+		return engine.apply(command);
+	}
+
+	// --- Demonstrationsanlage ----------------------------------------------------------------
+
+	public @Nullable BlockPos demoOrigin() {
+		return data.demoOrigin;
+	}
+
+	public int demoVersion() {
+		return data.demoVersion;
+	}
+
+	public void setDemo(BlockPos origin, int version) {
+		data.demoOrigin = origin.immutable();
+		data.demoVersion = version;
+		data.setDirty();
+	}
+
+	// --- Videoaufnahme -----------------------------------------------------------------------
+
+	/**
+	 * Übergibt die Zeitsteuerung an die Videoaufnahme: Der eigene Takt, das Speichern und das Verteilen von
+	 * Snapshots ruhen, bis {@link #endRecording()} den vorherigen Anlagenzustand wiederherstellt.
+	 */
+	public void beginRecording() {
+		if (stateBeforeRecording == null) {
+			writeData();
+			stateBeforeRecording = engine;
+		}
+		resetForRecording();
+	}
+
+	/** Neuer Nennbetrieb für den Anfang einer Szene. */
+	public void resetForRecording() {
+		SimulationParameters params = SimulationParameters.defaults();
+		engine = new SimulationEngine(params, PlantState.nominal(params));
+		engine.setLogger(Atomkraftwerke.LOGGER::info);
+	}
+
+	public void endRecording() {
+		if (stateBeforeRecording != null) {
+			engine = stateBeforeRecording;
+			stateBeforeRecording = null;
+			engine.setRpvFormed(!formedControllers.isEmpty());
+			broadcastSnapshot();
+			broadcastHistory();
+		}
+	}
+
+	public boolean isRecording() {
+		return stateBeforeRecording != null;
+	}
+
 	/** Meldung eines RDB-Controllers über seinen Multiblock-Zustand. */
 	public void reportReactorVessel(BlockPos controller, boolean formed) {
 		boolean changed = formed ? formedControllers.add(controller.asLong()) : formedControllers.remove(controller.asLong());
+		if (changed && isRecording()) {
+			return;
+		}
 		if (changed) {
 			engine.setRpvFormed(!formedControllers.isEmpty());
 			writeData();
@@ -106,6 +171,9 @@ public final class PlantManager {
 	}
 
 	private void tick() {
+		if (isRecording()) {
+			return;
+		}
 		tickCounter++;
 		if (tickCounter % SIMULATION_INTERVAL_TICKS == 0) {
 			engine.tick(SIMULATION_INTERVAL_TICKS / 20.0);
@@ -121,6 +189,9 @@ public final class PlantManager {
 	}
 
 	private void writeData() {
+		if (isRecording()) {
+			return;
+		}
 		data.engineData = engine.save();
 		data.rpvFormed = engine.rpvFormed();
 		data.controllers = new ArrayList<>(formedControllers);
