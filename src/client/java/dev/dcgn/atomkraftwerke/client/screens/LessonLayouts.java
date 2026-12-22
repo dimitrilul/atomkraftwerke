@@ -157,7 +157,7 @@ public final class LessonLayouts {
 	private static void chain(ScreenCanvas c, double t) {
 		title(c, "Kettenreaktion");
 		double top = 19;
-		double bottom = c.height - 23;
+		double bottom = c.height - 27; // Platz für den Hinweis unten rechts
 		double[] columns = {30, 78, 126, 170};
 		double stepTime = 1.7;
 		double first = 0.8;
