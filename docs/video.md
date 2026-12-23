@@ -32,6 +32,8 @@ Ist das Programm [ffmpeg](https://ffmpeg.org/) installiert, entstehen automatisc
 
 ## Schneiden
 
+Automatisch mit KI-Stimme, Übergängen und Untertiteln: siehe [video/README.md](../video/README.md). Von Hand geht es so:
+
 1. Die Videos nach Nummer sortiert auf die Zeitleiste ziehen.
 2. Den Sprechertext aus `drehbuch.md` aufnehmen und unterlegen. Die Bilder sind auf ruhiges Sprechen abgestimmt.
 3. Jede Szene hat vorn 1 s und hinten 1,5 s ruhiges Bild als Reserve zum Kürzen oder für Überblendungen.

@@ -1,0 +1,4 @@
+node_modules/
+out/
+# Aufnahmen, erzeugte Stimme und Zeiten: entstehen mit scripts/vorbereiten.mjs
+public/
