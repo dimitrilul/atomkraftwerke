@@ -1,11 +1,15 @@
 package dev.dcgn.atomkraftwerke.gametest;
 
 import dev.dcgn.atomkraftwerke.blockentity.ControlDeskBlockEntity;
+import dev.dcgn.atomkraftwerke.client.ClientPlantCache;
 import dev.dcgn.atomkraftwerke.client.video.VideoRecorder;
 import dev.dcgn.atomkraftwerke.controls.ConsoleAction;
 import dev.dcgn.atomkraftwerke.controls.ConsoleType;
 import dev.dcgn.atomkraftwerke.demo.DemoPlantBuilder;
+import dev.dcgn.atomkraftwerke.simulation.CommandType;
+import dev.dcgn.atomkraftwerke.simulation.ControlCommand;
 import dev.dcgn.atomkraftwerke.simulation.Measurement;
+import dev.dcgn.atomkraftwerke.simulation.PlantSnapshot;
 import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
 import dev.dcgn.atomkraftwerke.video.RecordingSession;
 import dev.dcgn.atomkraftwerke.video.VideoScript;
@@ -53,8 +57,12 @@ public class VideoGameTest implements FabricClientGameTest {
 			server.runCommand("execute in minecraft:overworld positioned 0 " + GROUND + " 0 run akw demo");
 			server.runCommand("tp @a 0.5 " + GROUND + " -7");
 			ctx.waitTicks(40);
+			separatePlants(ctx, server);
 			desks(ctx, server);
+			check(server.computeOnServer(s -> !PlantManager.get(s).engine(1).state().scramActive),
+					"Notabschaltung in Block 1 lässt Block 2 laufen");
 			record(ctx, server);
+			check(ctx.computeOnClient(mc -> ClientPlantCache.current(1) != null), "Daten von Block 2 überstehen die Aufnahme");
 		}
 	}
 
@@ -117,6 +125,34 @@ public class VideoGameTest implements FabricClientGameTest {
 		}
 	}
 
+	/** Eine Notabschaltung in Block 2, per Schnittstelle und am Pult seiner Leitwarte, lässt Block 1 in Ruhe. */
+	private static void separatePlants(ClientGameTestContext ctx, TestServerContext server) {
+		server.runOnServer(s -> PlantManager.get(s).perform(1, ControlCommand.of(CommandType.SCRAM_TRIGGER)));
+		check(server.computeOnServer(s -> PlantManager.get(s).engine(1).state().scramActive), "Block 2 abgeschaltet");
+		check(server.computeOnServer(s -> !PlantManager.get(s).engine().state().scramActive), "Block 1 läuft weiter");
+		server.runCommand("akw block 2 szenario normalbetrieb");
+		ctx.waitTicks(10);
+		check(server.computeOnServer(s -> !PlantManager.get(s).engine(1).state().scramActive), "Block 2 zurückgesetzt");
+
+		// Die Leitwarte von Block 2 liegt westlich; wegen der Reichweite dorthin und danach zurück.
+		int dx = DemoPlantBuilder.CONTROL_ROOM_TWO_X;
+		server.runCommand("tp @a " + (dx + 0.5) + " " + GROUND + " -7");
+		ctx.waitTicks(40);
+		BlockPos scram = desk(ConsoleType.SCRAM).offset(dx, 0, 0);
+		check(ctx.computeOnClient(mc -> mc.level.getBlockEntity(scram) instanceof ControlDeskBlockEntity be && be.plantId() == 1),
+				"Pult von Block 2 kennt auf dem Client seine Anlage");
+		click(ctx, scram, ConsoleType.SCRAM, ConsoleAction.SCRAM_BUTTON, 0);
+		click(ctx, scram, ConsoleType.SCRAM, ConsoleAction.SCRAM_BUTTON, 0);
+		check(server.computeOnServer(s -> PlantManager.get(s).engine(1).state().scramActive), "Pult von Block 2 löst in Block 2 aus");
+		check(server.computeOnServer(s -> !PlantManager.get(s).engine().state().scramActive), "Block 1 läuft weiter");
+		ctx.waitTicks(10);
+		check(ctx.computeOnClient(mc -> ClientPlantCache.current(1).flag(PlantSnapshot.FLAG_SCRAM)
+				&& !ClientPlantCache.current(0).flag(PlantSnapshot.FLAG_SCRAM)), "Client trennt die Blöcke");
+		server.runCommand("akw block 2 szenario normalbetrieb");
+		server.runCommand("tp @a 0.5 " + GROUND + " -7");
+		ctx.waitTicks(40);
+	}
+
 	private static void desks(ClientGameTestContext ctx, TestServerContext server) {
 		click(ctx, ConsoleType.PUMPS, ConsoleAction.PUMP_STOP, 1);
 		check(server.computeOnServer(s -> !PlantManager.get(s).engine().state().pumpRunning[1]), "Pumpe 2 gestoppt");
@@ -142,8 +178,11 @@ public class VideoGameTest implements FabricClientGameTest {
 	}
 
 	private static void click(ClientGameTestContext ctx, ConsoleType type, ConsoleAction action, int index) {
+		click(ctx, desk(type), type, action, index);
+	}
+
+	private static void click(ClientGameTestContext ctx, BlockPos pos, ConsoleType type, ConsoleAction action, int index) {
 		ConsoleType.Button b = type.buttons().get(type.indexOf(action, index));
-		BlockPos pos = desk(type);
 		double size = ConsoleType.SURFACE;
 		Vec3 hit = new Vec3(pos.getX() + (b.x() + b.w() / 2.0) / size, pos.getY() + 1, pos.getZ() + (b.y() + b.h() / 2.0) / size);
 		ctx.runOnClient(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, pos, false)));

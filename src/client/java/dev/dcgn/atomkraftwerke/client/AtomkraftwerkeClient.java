@@ -12,6 +12,7 @@ import dev.dcgn.atomkraftwerke.registry.ModBlockEntities;
 import dev.dcgn.atomkraftwerke.registry.ModParticles;
 import dev.dcgn.atomkraftwerke.simulation.Measurement;
 import dev.dcgn.atomkraftwerke.simulation.PlantSnapshot;
+import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -21,8 +22,12 @@ import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 /** Einstiegspunkt auf dem Client: Netzwerkempfang, Datencache und Monitor-Renderer. */
 public class AtomkraftwerkeClient implements ClientModInitializer {
 	/** Dampfmenge am Kühlturm: Abwärme bezogen auf den Nennbetrieb (rund 2000 MW). */
-	private static double steamIntensity() {
-		PlantSnapshot s = ClientPlantCache.current();
+	private static double steamIntensity(int plantId) {
+		if (plantId != PlantManager.PLANT_ID && VideoRecorder.isActive()) {
+			// Block 2 steht während der Aufnahme still; voller Dampf hält das Video wiederholbar.
+			return 1;
+		}
+		PlantSnapshot s = ClientPlantCache.current(plantId);
 		return s == null ? 0 : Math.max(0, Math.min(1, s.get(Measurement.HEAT_REJECTION) / 2000));
 	}
 

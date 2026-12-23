@@ -111,10 +111,10 @@ public final class RecordingSession {
 			}
 			case VideoAction.Press p -> {
 				ControlDeskBlockEntity desk = desk(p.console());
-				if (desk != null) {
+				if (desk != null && desk.plantId() == PlantManager.PLANT_ID) {
 					ControlDeskBlock.press(level, desk.getBlockPos(), desk, p.console().indexOf(p.action(), p.index()));
 				} else {
-					// Pult wurde abgebaut: Handlung trotzdem ausführen, damit die Szene stimmt.
+					// Pult wurde abgebaut oder Block 2 zugeordnet: Handlung trotzdem an Block 1 ausführen, damit die Szene stimmt.
 					plant.perform(p.action().command(p.index()));
 				}
 			}

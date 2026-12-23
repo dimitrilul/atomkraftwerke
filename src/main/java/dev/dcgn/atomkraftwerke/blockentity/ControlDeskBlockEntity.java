@@ -2,6 +2,7 @@ package dev.dcgn.atomkraftwerke.blockentity;
 
 import dev.dcgn.atomkraftwerke.controls.ConsoleType;
 import dev.dcgn.atomkraftwerke.registry.ModBlockEntities;
+import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -15,7 +16,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
-/** Speichert Konsolentyp, Schutzkappe und den letzten Tastendruck (für die Tastenbeleuchtung). */
+/** Speichert Anlagen-ID, Konsolentyp, Schutzkappe und den letzten Tastendruck (für die Tastenbeleuchtung). */
 public class ControlDeskBlockEntity extends BlockEntity {
 	private ConsoleType consoleType = ConsoleType.STATION;
 	private boolean coverOpen;
@@ -34,8 +35,8 @@ public class ControlDeskBlockEntity extends BlockEntity {
 	}
 
 	public void setPlantId(int plantId) {
-		this.plantId = plantId;
-		setChanged();
+		this.plantId = PlantManager.clampId(plantId);
+		sync();
 	}
 
 	public ConsoleType consoleType() {
@@ -84,6 +85,7 @@ public class ControlDeskBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
+		plantId = PlantManager.clampId(input.getIntOr("plant", 0));
 		consoleType = ConsoleType.byOrdinal(input.getIntOr("console", 0));
 		coverOpen = input.getBooleanOr("cover_open", false);
 		pressedButton = input.getIntOr("pressed", -1);
@@ -93,6 +95,7 @@ public class ControlDeskBlockEntity extends BlockEntity {
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
+		output.putInt("plant", plantId);
 		output.putInt("console", consoleType.ordinal());
 		output.putBoolean("cover_open", coverOpen);
 		output.putInt("pressed", pressedButton);

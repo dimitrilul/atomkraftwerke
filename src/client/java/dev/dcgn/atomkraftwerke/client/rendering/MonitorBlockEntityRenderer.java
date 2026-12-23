@@ -58,7 +58,7 @@ public class MonitorBlockEntityRenderer implements BlockEntityRenderer<MonitorBl
 			state.master = false;
 			return;
 		}
-		MonitorWall wall = MonitorWall.compute(level, be.getBlockPos(), state.facing, be.screenType());
+		MonitorWall wall = MonitorWall.compute(level, be.getBlockPos(), state.facing, be.screenType(), be.plantId());
 		state.master = wall.master();
 		state.wallWidth = wall.width();
 		state.wallHeight = wall.height();
@@ -70,11 +70,11 @@ public class MonitorBlockEntityRenderer implements BlockEntityRenderer<MonitorBl
 	}
 
 	private ScreenFrame frameFor(MonitorBlockEntity be, MonitorWall wall) {
-		PlantSnapshot s = ClientPlantCache.current();
+		PlantSnapshot s = ClientPlantCache.current(be.plantId());
 		ScreenType type = be.screenType();
 		boolean blink = s != null && hasUnacknowledgedCritical(s) && (ClientClock.millis() / 500) % 2 == 0;
 		// Erklärtafeln sind animiert und werden bis zu 30-mal pro Sekunde neu aufgebaut.
-		long version = type.isLesson() ? ClientClock.lessonMillis() / 33 : s == null ? -1 : ClientPlantCache.version();
+		long version = type.isLesson() ? ClientClock.lessonMillis() / 33 : s == null ? -1 : ClientPlantCache.version(be.plantId());
 		if (be.clientRenderCache instanceof ScreenFrame cached
 				&& cached.matches(version, wall.width(), wall.height(), type.ordinal(), blink)) {
 			return cached;

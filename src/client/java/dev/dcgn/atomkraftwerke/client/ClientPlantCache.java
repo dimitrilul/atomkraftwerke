@@ -5,89 +5,116 @@ import dev.dcgn.atomkraftwerke.simulation.Measurement;
 import dev.dcgn.atomkraftwerke.simulation.PlantSnapshot;
 import dev.dcgn.atomkraftwerke.simulation.SimulationEngine;
 import dev.dcgn.atomkraftwerke.simulation.TrendHistory;
+import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Clientseitiger Datencache: aktueller und vorheriger Snapshot sowie Verlaufsdaten für Trendkurven
- * (siehe docs/project.md, Abschnitt 7.2). Renderer lesen nur von hier.
+ * Clientseitiger Datencache je Kraftwerksblock: aktueller und vorheriger Snapshot sowie Verlaufsdaten für
+ * Trendkurven (siehe docs/project.md, Abschnitt 7.2). Renderer lesen nur von hier.
  */
 public final class ClientPlantCache {
-	private static @Nullable PlantSnapshot current;
-	private static @Nullable PlantSnapshot previous;
-	private static final TrendHistory[] TRENDS = new TrendHistory[SimulationEngine.TREND_MEASUREMENTS.length];
-	private static double nextSampleTime = -1;
-	private static long version;
+	/** Daten eines Kraftwerksblocks. */
+	private static final class Plant {
+		@Nullable PlantSnapshot current;
+		@Nullable PlantSnapshot previous;
+		final TrendHistory[] trends = new TrendHistory[SimulationEngine.TREND_MEASUREMENTS.length];
+		double nextSampleTime = -1;
+		long version;
+
+		Plant() {
+			for (int i = 0; i < trends.length; i++) {
+				trends[i] = new TrendHistory(SimulationEngine.TREND_CAPACITY);
+			}
+		}
+
+		void clearTrends() {
+			for (TrendHistory t : trends) {
+				t.clear();
+			}
+			nextSampleTime = -1;
+		}
+	}
+
+	private static final Plant[] PLANTS = new Plant[PlantManager.PLANT_COUNT];
 
 	static {
-		for (int i = 0; i < TRENDS.length; i++) {
-			TRENDS[i] = new TrendHistory(SimulationEngine.TREND_CAPACITY);
+		for (int i = 0; i < PLANTS.length; i++) {
+			PLANTS[i] = new Plant();
 		}
 	}
 
 	private ClientPlantCache() {
 	}
 
+	private static Plant plant(int plantId) {
+		return PLANTS[PlantManager.clampId(plantId)];
+	}
+
 	public static void accept(PlantSnapshot snapshot) {
+		Plant p = plant(snapshot.plantId());
+		PlantSnapshot current = p.current;
 		if (current != null && snapshot.sequence() <= current.sequence() && snapshot.simulationTime() >= current.simulationTime()) {
 			return;
 		}
 		if (current != null && snapshot.simulationTime() + 1e-6 < current.simulationTime()) {
 			// Zeitsprung rückwärts (neue Welt): Verlauf verwerfen.
-			clearTrends();
+			p.clearTrends();
 		}
-		previous = current;
-		current = snapshot;
-		if (nextSampleTime < 0 || snapshot.simulationTime() >= nextSampleTime) {
-			for (int i = 0; i < TRENDS.length; i++) {
-				TRENDS[i].add(snapshot.get(SimulationEngine.TREND_MEASUREMENTS[i]));
+		p.previous = current;
+		p.current = snapshot;
+		if (p.nextSampleTime < 0 || snapshot.simulationTime() >= p.nextSampleTime) {
+			for (int i = 0; i < p.trends.length; i++) {
+				p.trends[i].add(snapshot.get(SimulationEngine.TREND_MEASUREMENTS[i]));
 			}
-			nextSampleTime = Math.floor(snapshot.simulationTime()) + 1.0;
+			p.nextSampleTime = Math.floor(snapshot.simulationTime()) + 1.0;
 		}
-		version++;
+		p.version++;
 	}
 
 	public static void acceptHistory(PlantHistoryPayload payload) {
-		for (int i = 0; i < TRENDS.length && i < payload.series().length; i++) {
-			TRENDS[i].clear();
+		Plant p = plant(payload.plantId());
+		for (int i = 0; i < p.trends.length && i < payload.series().length; i++) {
+			p.trends[i].clear();
 			for (float v : payload.series()[i]) {
-				TRENDS[i].add(v);
+				p.trends[i].add(v);
 			}
 		}
-		version++;
+		p.version++;
 	}
 
-	private static void clearTrends() {
-		for (TrendHistory t : TRENDS) {
-			t.clear();
-		}
-		nextSampleTime = -1;
-	}
-
+	/** Verwirft die Daten aller Blöcke (beim Verlassen der Welt). */
 	public static void clear() {
-		current = null;
-		previous = null;
-		clearTrends();
-		version++;
+		for (int i = 0; i < PLANTS.length; i++) {
+			clear(i);
+		}
 	}
 
-	public static @Nullable PlantSnapshot current() {
-		return current;
+	public static void clear(int plantId) {
+		Plant p = plant(plantId);
+		p.current = null;
+		p.previous = null;
+		p.clearTrends();
+		p.version++;
 	}
 
-	public static @Nullable PlantSnapshot previous() {
-		return previous;
+	public static @Nullable PlantSnapshot current(int plantId) {
+		return plant(plantId).current;
+	}
+
+	public static @Nullable PlantSnapshot previous(int plantId) {
+		return plant(plantId).previous;
 	}
 
 	/** Zählt bei jeder Änderung hoch; Renderer bauen ihren Bildschirminhalt nur bei Änderungen neu auf. */
-	public static long version() {
-		return version;
+	public static long version(int plantId) {
+		return plant(plantId).version;
 	}
 
-	public static @Nullable TrendHistory trend(Measurement m) {
+	public static @Nullable TrendHistory trend(int plantId, Measurement m) {
 		Measurement[] ms = SimulationEngine.TREND_MEASUREMENTS;
 		for (int i = 0; i < ms.length; i++) {
 			if (ms[i] == m) {
-				return TRENDS[i];
+				return plant(plantId).trends[i];
 			}
 		}
 		return null;

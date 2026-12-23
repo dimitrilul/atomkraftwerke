@@ -4,6 +4,7 @@ import dev.dcgn.atomkraftwerke.Atomkraftwerke;
 import dev.dcgn.atomkraftwerke.client.ClientClock;
 import dev.dcgn.atomkraftwerke.client.ClientPlantCache;
 import dev.dcgn.atomkraftwerke.simulation.PlantSnapshot;
+import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
 import dev.dcgn.atomkraftwerke.video.CameraPose;
 import dev.dcgn.atomkraftwerke.video.RecordingSession;
 import dev.dcgn.atomkraftwerke.video.Subtitles;
@@ -246,7 +247,7 @@ public final class VideoRecorder {
 						throw new IllegalStateException("keine Demonstrationsanlage gefunden (/akw demo)");
 					}
 					origin = session.origin();
-					ClientPlantCache.clear();
+					ClientPlantCache.clear(PlantManager.PLANT_ID);
 					ClientPlantCache.accept(session.startSnapshot());
 					ClientClock.useVideoTime(this::videoMillis);
 					phase = Phase.WARM_UP;
@@ -262,7 +263,7 @@ public final class VideoRecorder {
 				clockOffset += 50;
 				if (sceneStart.isDone()) {
 					RecordingSession.SceneStart start = sceneStart.get();
-					ClientPlantCache.clear();
+					ClientPlantCache.clear(PlantManager.PLANT_ID);
 					ClientPlantCache.accept(start.snapshot());
 					ClientPlantCache.acceptHistory(start.history());
 					ClientClock.restartLessons();
