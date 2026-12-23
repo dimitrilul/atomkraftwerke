@@ -107,6 +107,9 @@ final class Interiors extends BuildArea {
 		fill(cx - 4, -1, cz - 2, cx + 4, -1, cz + 2, Blocks.LIGHT_GRAY_CONCRETE);
 		fill(cx - 3, -3, cz - 1, cx + 3, -3, cz + 1, Blocks.PRISMARINE_BRICKS);
 		fill(cx - 4, -2, cz - 2, cx + 4, -2, cz + 2, Blocks.PRISMARINE_BRICKS);
+		for (int x = -2; x <= 2; x += 2) {
+			set(cx + x, -3, cz, Blocks.SEA_LANTERN);
+		}
 		fill(cx - 3, -2, cz - 1, cx + 3, -1, cz + 1, Blocks.WATER);
 		for (int x = -3; x <= 3; x += 2) {
 			set(cx + x, -2, cz - 1, ModBlocks.FUEL_ASSEMBLY);

@@ -115,7 +115,7 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 		lookAt(ctx, sp, "76_schaltanlage", 4, GROUND + 12, -45, 26, GROUND + 2, -63);
 		lookAt(ctx, sp, "77_leitungstrasse", 36, GROUND + 14, -46, 56, GROUND + 6, -64);
 		lookAt(ctx, sp, "78_notstromdiesel_aussen", -30, GROUND + 6, -22, -49, GROUND + 2, -37);
-		lookAt(ctx, sp, "79_notstromdiesel_innen", -43, GROUND + 1, -29.5, -52, GROUND + 1, -40);
+		lookAt(ctx, sp, "79_notstromdiesel_innen", -43, GROUND + 2.5, -37, -53, GROUND + 0.5, -38.5);
 		lookAt(ctx, sp, "80_zwischenlager_aussen", -30, GROUND + 8, -62, -50, GROUND + 3, -85);
 		lookAt(ctx, sp, "81_zwischenlager_innen", -43, GROUND + 2, -72, -52, GROUND + 1, -90);
 		lookAt(ctx, sp, "82_reaktorgebaeude_galerie", -9.5, GROUND + 4, -27.5, -19, GROUND + 7, -41);
@@ -231,7 +231,7 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 		fly(server);
 		ctx.waitTicks(10);
 		try {
-			sp.getClientLevel().waitForChunksRender(200);
+			sp.getClientLevel().waitForChunksRender(false, 200);
 		} catch (AssertionError e) {
 			// Der Software-Renderer im Container ist langsam; ein Bild mit wenigen fehlenden Chunks ist besser als keins.
 			LOGGER.warn("Chunks für {} nicht vollständig gerendert", name);
