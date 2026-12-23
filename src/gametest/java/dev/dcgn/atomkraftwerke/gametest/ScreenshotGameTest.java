@@ -33,6 +33,9 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (!enabled("screenshots")) {
+			return;
+		}
 		ctx.runOnClient(mc -> {
 			mc.options.hideGui = true;
 			mc.options.fov().set(70);
@@ -60,7 +63,7 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 
 			// Außenansichten
 			lookAt(ctx, sp, "01_anlage_luftbild", 34, GROUND + 38, 26, 16, GROUND + 4, -30);
-			lookAt(ctx, sp, "02_anlage_bodenansicht", -30, GROUND + 3, 8, 10, GROUND + 6, -30);
+			lookAt(ctx, sp, "02_anlage_bodenansicht", 15, GROUND + 3, 16, 14, GROUND + 9, -30);
 			lookAt(ctx, sp, "03_kuehlturm", 34, GROUND + 6, -4, 50, GROUND + 18, -34);
 			// Innenansichten
 			lookAt(ctx, sp, "04_reaktorgebaeude_innen", -6.5, GROUND + 6, -27.5, -15, GROUND + 1.5, -34);
@@ -115,7 +118,12 @@ public class ScreenshotGameTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void flatCreative(WorldCreationUiState state) {
+	/** Mit {@code -Dakw.test=screenshots} oder {@code video} läuft nur einer der beiden Tests. */
+	static boolean enabled(String test) {
+		return System.getProperty("akw.test", test).equals(test);
+	}
+
+	static void flatCreative(WorldCreationUiState state) {
 		Predicate<WorldCreationUiState.WorldTypeEntry> flat = e -> e.preset() != null && e.preset().is(WorldPresets.FLAT);
 		state.getNormalPresetList().stream().filter(flat).findFirst()
 				.or(() -> state.getAltPresetList().stream().filter(flat).findFirst())

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "atomkraftwerke:block/condenser",
+    "end": "atomkraftwerke:block/pipe_end"
+  }
+}

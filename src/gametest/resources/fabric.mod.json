@@ -5,7 +5,7 @@
 	"name": "Atomkraftwerke Gametests",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-client-gametest": ["dev.dcgn.atomkraftwerke.gametest.ScreenshotGameTest"]
+		"fabric-client-gametest": ["dev.dcgn.atomkraftwerke.gametest.ScreenshotGameTest", "dev.dcgn.atomkraftwerke.gametest.VideoGameTest"]
 	},
 	"depends": {
 		"atomkraftwerke": "*"

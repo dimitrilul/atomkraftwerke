@@ -42,6 +42,7 @@ public final class ScreenLayouts {
 			case TURBINE_GENERATOR -> turbine(c, s, blink);
 			case ALARMS -> alarms(c, s, blink);
 			case POWER_GENERATION -> power(c, s, blink);
+			default -> throw new IllegalArgumentException("Erklärtafel: " + type);
 		}
 		footer(c, s, type.systems());
 	}
@@ -446,6 +447,7 @@ public final class ScreenLayouts {
 		c.rect(0, 0, c.width, 11, scram ? STATUS_CRITICAL : PANEL, LAYER_PANEL);
 		c.text(3, 2.5f, c.fit(scram ? "NOTABSCHALTUNG" : type.germanName(), c.width - 6, SMALL), TEXT_PRIMARY, SMALL);
 		String[][] values = switch (type) {
+			case LESSON_CHEMISTRY, LESSON_FISSION, LESSON_CHAIN, LESSON_ENERGY -> new String[0][];
 			case REACTOR_OVERVIEW, POWER_GENERATION -> new String[][]{
 					{"thermisch", mw(s.get(THERMAL_POWER)) + " MW"}, {"elektrisch", mw(s.get(ELECTRICAL_POWER)) + " MW"},
 					{"Zustand", s.mode().germanName()}};

@@ -17,6 +17,11 @@ repositories {
 loom {
 	splitEnvironmentSourceSets()
 
+	runs.configureEach {
+		// z. B. -PgameArgs="-Dakw.test=video -Dakw.video.fps=2", siehe docs/umsetzung.md
+		(project.findProperty('gameArgs') ?: '').toString().split(' ').findAll { it }.each { vmArg it }
+	}
+
 	mods {
 		"atomkraftwerke" {
 			sourceSet sourceSets.main

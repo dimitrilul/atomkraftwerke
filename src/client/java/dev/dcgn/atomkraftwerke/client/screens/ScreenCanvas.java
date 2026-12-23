@@ -30,7 +30,7 @@ public final class ScreenCanvas {
 		this.height = height;
 	}
 
-	public void rect(float x, float y, float w, float h, int color, int layer) {
+	public void rect(float x, float y, float w, float h, int color, float layer) {
 		if (w <= 0 || h <= 0) {
 			return;
 		}

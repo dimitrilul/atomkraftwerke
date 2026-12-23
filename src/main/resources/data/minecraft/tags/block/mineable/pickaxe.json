@@ -15,6 +15,7 @@
     "atomkraftwerke:pipe",
     "atomkraftwerke:insulated_pipe",
     "atomkraftwerke:monitor",
-    "atomkraftwerke:control_desk"
+    "atomkraftwerke:control_desk",
+    "atomkraftwerke:steam_outlet"
   ]
 }
