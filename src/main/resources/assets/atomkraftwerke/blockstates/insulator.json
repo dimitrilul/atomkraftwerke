@@ -1,0 +1,44 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "atomkraftwerke:block/insulator"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "atomkraftwerke:block/insulator_clamp"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "atomkraftwerke:block/insulator_clamp",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "atomkraftwerke:block/insulator_clamp",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "atomkraftwerke:block/insulator_clamp",
+        "y": 270
+      }
+    }
+  ]
+}

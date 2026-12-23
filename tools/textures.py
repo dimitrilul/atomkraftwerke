@@ -196,6 +196,78 @@ img = noisy(hexc('#8a9096'), 0.04, 28)
 frame(img, hexc('#a2a8ad'), hexc('#5e646a'))
 rect(img, 2, 2, 13, 3, hexc('#3a4047')); rect(img, 6, 8, 9, 9, hexc('#5e646a'))
 save(img, 'control_desk_front')
+
+# Transformator: graugrüner Kessel mit Kühlrippen, Typenschild und verschraubtem Deckel
+TRAFO = hexc('#6c776f')
+img = housing(TRAFO, 29)
+for x in range(2, 14, 2):
+    rect(img, x, 2, x, 13, shade(TRAFO, 0.68)); rect(img, x+1, 2, x+1, 13, shade(TRAFO, 1.15))
+save(img, 'transformer_side')
+img = housing(TRAFO, 30, plate=True)
+rect(img, 2, 12, 13, 12, shade(TRAFO, 0.7)); rivets(img, LIGHT_STEEL, [(2,2),(13,2),(2,14),(13,14)])
+save(img, 'transformer_front')
+img = housing(shade(TRAFO, 0.9), 31)
+rect(img, 2, 2, 13, 13, shade(TRAFO, 0.8))
+rivets(img, LIGHT_STEEL, [(3,3),(8,3),(12,3),(3,8),(12,8),(3,12),(8,12),(12,12)])
+save(img, 'transformer_top')
+
+# Leistungsschalter: hellgrauer Schaltschrank mit zwei Türen, Hebel und Anzeigen
+CAB = hexc('#9aa0a4')
+img = housing(CAB, 32)
+rect(img, 7, 1, 7, 14, shade(CAB, 0.65)); rect(img, 8, 1, 8, 14, shade(CAB, 1.15))
+rect(img, 3, 3, 4, 3, hexc('#4caf50')); rect(img, 11, 3, 12, 3, hexc('#b03a32'))
+rect(img, 5, 7, 5, 9, hexc('#30353a')); rect(img, 10, 7, 10, 9, hexc('#30353a'))
+rect(img, 3, 12, 12, 12, shade(CAB, 0.7))
+save(img, 'switchgear_front')
+img = housing(shade(CAB, 0.95), 33)
+for y in range(10, 14, 2): rect(img, 4, y, 11, y, shade(CAB, 0.65))
+save(img, 'switchgear_side')
+img = housing(shade(CAB, 0.85), 34)
+rect(img, 5, 5, 10, 10, hexc('#585e64')); rect(img, 6, 6, 9, 9, hexc('#3a4047'))
+save(img, 'switchgear_top')
+
+# Notstromdiesel: gedecktes Ockergelb mit Motorblock (Seite), Kühlergrill (Front) und Abgassammler (oben)
+OCHRE = hexc('#a8893a'); ANTHRACITE = hexc('#383d42')
+img = housing(OCHRE, 35)
+rect(img, 1, 3, 14, 11, ANTHRACITE)
+for x in (2, 6, 10):
+    rect(img, x, 4, x+2, 8, STEEL); rect(img, x, 4, x+2, 4, LIGHT_STEEL); img.putpixel((x+1, 6), ANTHRACITE)
+rect(img, 1, 10, 14, 10, DARK_STEEL)
+save(img, 'diesel_generator_side')
+img = housing(OCHRE, 36)
+rect(img, 3, 3, 12, 12, ANTHRACITE)
+for y in range(4, 12, 2): rect(img, 4, y, 11, y, DARK_STEEL)
+save(img, 'diesel_generator_front')
+img = housing(shade(OCHRE, 0.9), 37)
+rect(img, 1, 6, 14, 9, ANTHRACITE); rect(img, 1, 7, 14, 7, STEEL)
+for x in (3, 8, 12): rect(img, x, 3, x+1, 6, DARK_STEEL)
+save(img, 'diesel_generator_top')
+
+# Lagerbehälter: blaugrauer Stahlzylinder mit senkrechten Kühlrippen, Deckel mit Schraubenkranz
+CASK = hexc('#566b7c')
+img = noisy(CASK, 0.04, 38)
+for x in range(0, 16, 3):
+    rect(img, x, 0, x, 15, shade(CASK, 1.22)); rect(img, x+1 if x < 15 else x, 0, x+1 if x < 15 else x, 15, shade(CASK, 0.72))
+rect(img, 0, 0, 15, 1, shade(CASK, 0.85)); rect(img, 0, 14, 15, 15, shade(CASK, 0.65))
+save(img, 'storage_cask')
+img = noisy(shade(CASK, 0.8), 0.04, 39)
+for y in range(16):
+    for x in range(16):
+        d = math.hypot(x - 7.5, y - 7.5)
+        if d <= 7.5: img.putpixel((x, y), shade(CASK, 1.1 if d > 6 else 0.95 if d > 3 else 1.05))
+for a in range(0, 360, 45):
+    img.putpixel((round(7.5 + 5 * math.cos(math.radians(a))), round(7.5 + 5 * math.sin(math.radians(a)))), LIGHT_STEEL)
+rect(img, 7, 7, 8, 8, ANTHRACITE)
+save(img, 'storage_cask_top')
+
+# Isolator: braunes glasiertes Porzellan, Metallkappen
+PORCELAIN = hexc('#7a4a33')
+img = noisy(PORCELAIN, 0.04, 40)
+for y in (3, 7, 11): rect(img, 0, y, 15, y, shade(PORCELAIN, 1.3))
+for y in (5, 9, 13): rect(img, 0, y, 15, y, shade(PORCELAIN, 0.7))
+rect(img, 7, 0, 7, 15, shade(PORCELAIN, 1.2))
+save(img, 'insulator')
+save(noisy(hexc('#4d5359'), 0.06, 41), 'insulator_metal')
 print('ok')
 
 # Dampfschwaden (Partikel): weiche, weiße Wolken in vier Varianten

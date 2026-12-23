@@ -2,6 +2,7 @@ package dev.dcgn.atomkraftwerke.registry;
 
 import dev.dcgn.atomkraftwerke.Atomkraftwerke;
 import dev.dcgn.atomkraftwerke.blocks.ControlDeskBlock;
+import dev.dcgn.atomkraftwerke.blocks.InsulatorBlock;
 import dev.dcgn.atomkraftwerke.blocks.MachineBlock;
 import dev.dcgn.atomkraftwerke.blocks.MonitorBlock;
 import dev.dcgn.atomkraftwerke.blocks.PipeBlock;
@@ -49,7 +50,7 @@ public final class ModBlocks {
 
 	public static final Block TRANSFORMER = register("transformer", MachineBlock::new, metal(MapColor.COLOR_GREEN));
 	public static final Block SWITCHGEAR = register("switchgear", MachineBlock::new, metal(MapColor.COLOR_LIGHT_GRAY));
-	public static final Block INSULATOR = register("insulator", Block::new, metal(MapColor.COLOR_BROWN).noOcclusion());
+	public static final Block INSULATOR = register("insulator", InsulatorBlock::new, metal(MapColor.COLOR_BROWN).noOcclusion());
 	public static final Block DIESEL_GENERATOR = register("diesel_generator", MachineBlock::new, metal(MapColor.COLOR_YELLOW));
 	public static final Block STORAGE_CASK = register("storage_cask", Block::new, metal(MapColor.COLOR_BLUE));
 

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "atomkraftwerke:block/storage_cask",
+    "end": "atomkraftwerke:block/storage_cask_top"
+  }
+}
