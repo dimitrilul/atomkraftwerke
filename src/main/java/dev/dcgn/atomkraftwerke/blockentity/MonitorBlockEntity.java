@@ -2,6 +2,7 @@ package dev.dcgn.atomkraftwerke.blockentity;
 
 import dev.dcgn.atomkraftwerke.monitors.ScreenType;
 import dev.dcgn.atomkraftwerke.registry.ModBlockEntities;
+import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -34,6 +35,11 @@ public class MonitorBlockEntity extends BlockEntity {
 		return plantId;
 	}
 
+	public void setPlantId(int plantId) {
+		this.plantId = PlantManager.clampId(plantId);
+		setChangedAndSync();
+	}
+
 	public void setScreenType(ScreenType type) {
 		this.screenType = type;
 		setChangedAndSync();
@@ -53,7 +59,7 @@ public class MonitorBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		plantId = input.getIntOr("plant", 0);
+		plantId = PlantManager.clampId(input.getIntOr("plant", 0));
 		screenType = ScreenType.byOrdinal(input.getIntOr("screen", 0));
 		clientRenderCache = null;
 	}

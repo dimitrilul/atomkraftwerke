@@ -56,7 +56,17 @@ public final class Widgets {
 		boolean scram = s.flag(PlantSnapshot.FLAG_SCRAM);
 		c.rect(0, 0, c.width, HEADER_H, scram ? STATUS_CRITICAL : PANEL, LAYER_PANEL);
 		c.rect(0, HEADER_H - 1, c.width, 1, scram ? STATUS_CRITICAL : PANEL_BORDER, LAYER_CONTENT);
-		c.text(4, 3, title, TEXT_PRIMARY, 1.0f);
+		if (s.plantId() == 0) {
+			c.text(4, 3, title, TEXT_PRIMARY, 1.0f);
+		} else {
+			// Block 2: Titel bei Bedarf verkleinern, damit die Kennzeichnung neben die Betriebsanzeige passt.
+			float right = scram ? c.textWidth("NOTABSCHALTUNG", SMALL) + 4 : c.textWidth(s.mode().germanName(), SMALL) + 8;
+			String marker = blockName(s.plantId());
+			float markerWidth = c.textWidth(marker, TINY);
+			float scale = c.textFit(4, 3, title, TEXT_PRIMARY, 1.0f, 0.5f, c.width - right - markerWidth - 12);
+			float x = 4 + Math.min(c.textWidth(title, scale), c.width - right - markerWidth - 12) + 4;
+			c.text(x, 4.5f, marker, ACCENT, TINY);
+		}
 		if (scram) {
 			c.textRight(c.width - 4, 4, "NOTABSCHALTUNG", TEXT_PRIMARY, SMALL);
 		} else {
@@ -212,6 +222,10 @@ public final class Widgets {
 			c.textCenter(x + w / 2, ty, c.fit(line, w - 2, scale), TEXT_PRIMARY, scale);
 			ty += lineH;
 		}
+	}
+
+	public static String blockName(int plantId) {
+		return "Block " + (plantId + 1);
 	}
 
 	public static String mw(double v) {

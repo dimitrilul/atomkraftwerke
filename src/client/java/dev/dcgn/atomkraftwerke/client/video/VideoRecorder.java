@@ -4,6 +4,7 @@ import dev.dcgn.atomkraftwerke.Atomkraftwerke;
 import dev.dcgn.atomkraftwerke.client.ClientClock;
 import dev.dcgn.atomkraftwerke.client.ClientPlantCache;
 import dev.dcgn.atomkraftwerke.simulation.PlantSnapshot;
+import dev.dcgn.atomkraftwerke.simulation.server.PlantManager;
 import dev.dcgn.atomkraftwerke.video.CameraPose;
 import dev.dcgn.atomkraftwerke.video.RecordingSession;
 import dev.dcgn.atomkraftwerke.video.Subtitles;
@@ -45,8 +46,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * <p>Alle Methoden laufen auf dem Client-Thread. Server-Aufgaben werden nie blockierend abgewartet.
  */
 public final class VideoRecorder {
-	private static final int WIDTH = Integer.getInteger("akw.video.width", 1920);
-	private static final int HEIGHT = Integer.getInteger("akw.video.height", 1080);
+	/** Bildgröße, auf gerade Werte abgerundet: H.264 kann mit yuv420p keine ungeraden. */
+	private static final int WIDTH = Math.max(2, Integer.getInteger("akw.video.width", 1920) & ~1);
+	private static final int HEIGHT = Math.max(2, Integer.getInteger("akw.video.height", 1080) & ~1);
 	private static final int FPS = Integer.getInteger("akw.video.fps", 30);
 	/** So viele Bilder dürfen gleichzeitig auf das Kodieren warten. */
 	private static final int MAX_PENDING = 8;
@@ -246,7 +248,7 @@ public final class VideoRecorder {
 						throw new IllegalStateException("keine Demonstrationsanlage gefunden (/akw demo)");
 					}
 					origin = session.origin();
-					ClientPlantCache.clear();
+					ClientPlantCache.clear(PlantManager.PLANT_ID);
 					ClientPlantCache.accept(session.startSnapshot());
 					ClientClock.useVideoTime(this::videoMillis);
 					phase = Phase.WARM_UP;
@@ -262,7 +264,7 @@ public final class VideoRecorder {
 				clockOffset += 50;
 				if (sceneStart.isDone()) {
 					RecordingSession.SceneStart start = sceneStart.get();
-					ClientPlantCache.clear();
+					ClientPlantCache.clear(PlantManager.PLANT_ID);
 					ClientPlantCache.accept(start.snapshot());
 					ClientPlantCache.acceptHistory(start.history());
 					ClientClock.restartLessons();
@@ -297,7 +299,7 @@ public final class VideoRecorder {
 		plantTime = 0;
 		Path file = folder.resolve(scene.fileName() + (mp4 ? ".mp4" : ".mov"));
 		VideoWriter writer = mp4 ? new FfmpegWriter(file, WIDTH, HEIGHT, FPS) : new MovWriter(file, WIDTH, HEIGHT, FPS);
-		files.add(new SceneFile(writer, encoders, pendingFrames));
+		files.add(new SceneFile(writer, WIDTH, HEIGHT, encoders, pendingFrames));
 		phase = Phase.SCENE_SETUP;
 	}
 
@@ -312,6 +314,10 @@ public final class VideoRecorder {
 			return;
 		}
 		readyToCapture = false;
+		if (!settings.hasResolution(WIDTH, HEIGHT)) {
+			// Fenster wurde während des Zeichnens verändert: dasselbe Bild in richtiger Größe noch einmal zeichnen.
+			return;
+		}
 		long now = Util.getMillis();
 		if (settle > 0) {
 			settle--;

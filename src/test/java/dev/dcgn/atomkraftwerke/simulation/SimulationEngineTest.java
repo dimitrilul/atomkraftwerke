@@ -292,4 +292,16 @@ class SimulationEngineTest {
 		assertTrue(s.pumpRunning(3));
 		assertTrue(s.flag(PlantSnapshot.FLAG_TURBINE_ONLINE));
 	}
+
+	@Test
+	void zweiKraftwerksblöckeSindUnabhängig() {
+		SimulationEngine blockEins = SimulationEngine.nominal();
+		SimulationEngine blockZwei = SimulationEngine.nominal();
+		blockZwei.apply(ControlCommand.of(CommandType.SCRAM_TRIGGER));
+		blockEins.advanceSimulationTime(60);
+		blockZwei.advanceSimulationTime(60);
+		assertFalse(blockEins.state().scramActive);
+		assertTrue(blockZwei.state().scramActive);
+		assertTrue(blockEins.derived().thermalPowerMw > blockZwei.derived().thermalPowerMw);
+	}
 }

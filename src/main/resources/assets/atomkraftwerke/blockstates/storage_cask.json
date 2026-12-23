@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "atomkraftwerke:block/storage_cask"
+    }
+  }
+}

@@ -28,43 +28,70 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Verbindet Simulationskern und Minecraft: hält die (einzige) Anlage der Welt, ruft die Simulation
- * im Server-Tick auf, speichert den Zustand und verteilt Snapshots (siehe docs/project.md, Abschnitt 14.3).
+ * Verbindet Simulationskern und Minecraft: hält die beiden Kraftwerksblöcke der Welt (Anlagen-ID 0 = Block 1,
+ * 1 = Block 2), ruft die Simulation im Server-Tick auf, speichert den Zustand und verteilt Snapshots
+ * (siehe docs/project.md, Abschnitt 14.3). Methoden ohne Anlagen-ID meinen Block 1.
  */
 public final class PlantManager {
-	/** Eine Anlage pro Welt (Entscheidung E9); das Datenmodell trägt trotzdem eine Anlagen-ID. */
+	/** Anlagen-ID von Block 1; nur er erscheint im Video. */
 	public static final int PLANT_ID = 0;
+	public static final int PLANT_COUNT = 2;
 	private static final int SIMULATION_INTERVAL_TICKS = 2;
 	private static final int SNAPSHOT_INTERVAL_TICKS = 5;
 	private static final int SAVE_INTERVAL_TICKS = 20;
 
 	private static PlantManager instance;
 
+	/** Zustand eines Kraftwerksblocks. */
+	private static final class Plant {
+		SimulationEngine engine;
+		final Set<Long> formedControllers = new HashSet<>();
+		long sequence;
+		/**
+		 * Block 2 ruht im Nennbetrieb, bis sein Reaktordruckbehälter gebildet oder er bedient wird. Sonst hätte er
+		 * in Welten ohne zweite Anlage schon die Stäbe eingefahren, bevor er gebaut ist.
+		 */
+		boolean active;
+	}
+
 	private final MinecraftServer server;
 	private final PlantSavedData data;
-	private SimulationEngine engine;
-	private final Set<Long> formedControllers = new HashSet<>();
-	/** Während einer Videoaufnahme: die eigentliche Anlage der Welt. */
+	private final Plant[] plants = new Plant[PLANT_COUNT];
+	/** Während einer Videoaufnahme: die eigentliche Anlage von Block 1. */
 	private @Nullable SimulationEngine stateBeforeRecording;
-	private long sequence;
 	private int tickCounter;
 
 	private PlantManager(MinecraftServer server) {
 		this.server = server;
 		this.data = server.getDataStorage().computeIfAbsent(PlantSavedData.TYPE);
+		for (int id = 0; id < PLANT_COUNT; id++) {
+			plants[id] = loadPlant(id);
+		}
+	}
+
+	private Plant loadPlant(int id) {
 		SimulationParameters params = SimulationParameters.defaults();
+		byte[] bytes = data.engineData(id);
 		SimulationEngine loaded = null;
-		if (data.engineData.length > 0) {
+		if (bytes.length > 0) {
 			try {
-				loaded = SimulationEngine.load(params, data.engineData);
+				loaded = SimulationEngine.load(params, bytes);
 			} catch (IOException | RuntimeException e) {
-				Atomkraftwerke.LOGGER.error("Anlagenzustand konnte nicht geladen werden, starte im Nennbetrieb", e);
+				Atomkraftwerke.LOGGER.error("Anlagenzustand von Block {} konnte nicht geladen werden, starte im Nennbetrieb", id + 1, e);
 			}
 		}
-		this.engine = loaded != null ? loaded : new SimulationEngine(params, PlantState.nominal(params));
-		this.engine.setLogger(Atomkraftwerke.LOGGER::warn);
-		this.formedControllers.addAll(data.controllers);
-		this.engine.setRpvFormed(!formedControllers.isEmpty());
+		Plant plant = new Plant();
+		plant.engine = loaded != null ? loaded : new SimulationEngine(params, PlantState.nominal(params));
+		plant.engine.setLogger(Atomkraftwerke.LOGGER::warn);
+		plant.formedControllers.addAll(data.controllers(id));
+		plant.engine.setRpvFormed(!plant.formedControllers.isEmpty());
+		plant.active = id == PLANT_ID || bytes.length > 0 || !plant.formedControllers.isEmpty();
+		return plant;
+	}
+
+	/** Begrenzt eine Anlagen-ID auf die vorhandenen Kraftwerksblöcke. */
+	public static int clampId(int plantId) {
+		return Math.max(0, Math.min(PLANT_COUNT - 1, plantId));
 	}
 
 	public static void init() {
@@ -96,16 +123,32 @@ public final class PlantManager {
 	}
 
 	public SimulationEngine engine() {
-		return engine;
+		return engine(PLANT_ID);
+	}
+
+	public SimulationEngine engine(int plantId) {
+		return plants[clampId(plantId)].engine;
 	}
 
 	public void submit(ControlCommand command) {
-		engine.submit(command);
+		submit(PLANT_ID, command);
+	}
+
+	public void submit(int plantId, ControlCommand command) {
+		Plant plant = plants[clampId(plantId)];
+		plant.active = true;
+		plant.engine.submit(command);
 	}
 
 	/** Wendet einen Befehl sofort an (nur Server-Thread) und meldet, ob er angenommen wurde. */
 	public boolean perform(ControlCommand command) {
-		return engine.apply(command);
+		return perform(PLANT_ID, command);
+	}
+
+	public boolean perform(int plantId, ControlCommand command) {
+		Plant plant = plants[clampId(plantId)];
+		plant.active = true;
+		return plant.engine.apply(command);
 	}
 
 	// --- Demonstrationsanlage ----------------------------------------------------------------
@@ -128,12 +171,13 @@ public final class PlantManager {
 
 	/**
 	 * Übergibt die Zeitsteuerung an die Videoaufnahme: Der eigene Takt, das Speichern und das Verteilen von
-	 * Snapshots ruhen, bis {@link #endRecording()} den vorherigen Anlagenzustand wiederherstellt.
+	 * Snapshots ruhen, bis {@link #endRecording()} den vorherigen Anlagenzustand wiederherstellt. Aufgenommen
+	 * wird nur Block 1; Block 2 steht so lange still.
 	 */
 	public void beginRecording() {
 		if (stateBeforeRecording == null) {
 			writeData();
-			stateBeforeRecording = engine;
+			stateBeforeRecording = engine();
 		}
 		resetForRecording();
 	}
@@ -141,17 +185,20 @@ public final class PlantManager {
 	/** Neuer Nennbetrieb für den Anfang einer Szene. */
 	public void resetForRecording() {
 		SimulationParameters params = SimulationParameters.defaults();
-		engine = new SimulationEngine(params, PlantState.nominal(params));
+		SimulationEngine engine = new SimulationEngine(params, PlantState.nominal(params));
+		plants[PLANT_ID].engine = engine;
 		engine.setLogger(Atomkraftwerke.LOGGER::info);
 	}
 
 	public void endRecording() {
 		if (stateBeforeRecording != null) {
-			engine = stateBeforeRecording;
+			plants[PLANT_ID].engine = stateBeforeRecording;
 			stateBeforeRecording = null;
-			engine.setRpvFormed(!formedControllers.isEmpty());
-			broadcastSnapshot();
-			broadcastHistory();
+			for (int id = 0; id < PLANT_COUNT; id++) {
+				plants[id].engine.setRpvFormed(!plants[id].formedControllers.isEmpty());
+				broadcastSnapshot(id);
+				broadcastHistory(id);
+			}
 		}
 	}
 
@@ -177,14 +224,28 @@ public final class PlantManager {
 		}
 	}
 
-	/** Meldung eines RDB-Controllers über seinen Multiblock-Zustand. */
-	public void reportReactorVessel(BlockPos controller, boolean formed) {
-		boolean changed = formed ? formedControllers.add(controller.asLong()) : formedControllers.remove(controller.asLong());
-		if (changed && isRecording()) {
-			return;
+	/**
+	 * Meldung eines RDB-Controllers über seinen Multiblock-Zustand. Ein Controller zählt nur zu einem Block; nach
+	 * einem Wechsel wird er beim bisherigen ausgetragen.
+	 */
+	public void reportReactorVessel(int plantId, BlockPos controller, boolean formed) {
+		boolean anyChanged = false;
+		for (int id = 0; id < PLANT_COUNT; id++) {
+			Plant plant = plants[id];
+			boolean member = formed && id == clampId(plantId);
+			boolean changed = member ? plant.formedControllers.add(controller.asLong())
+					: plant.formedControllers.remove(controller.asLong());
+			if (!changed) {
+				continue;
+			}
+			anyChanged = true;
+			plant.active |= member;
+			// Während der Aufnahme übernimmt endRecording() den Stand.
+			if (!isRecording()) {
+				plant.engine.setRpvFormed(!plant.formedControllers.isEmpty());
+			}
 		}
-		if (changed) {
-			engine.setRpvFormed(!formedControllers.isEmpty());
+		if (anyChanged) {
 			writeData();
 		}
 	}
@@ -197,13 +258,16 @@ public final class PlantManager {
 			restoreAfterCrash();
 		}
 		tickCounter++;
-		if (tickCounter % SIMULATION_INTERVAL_TICKS == 0) {
-			engine.tick(SIMULATION_INTERVAL_TICKS / 20.0);
-		}
-		List<AlarmInstance> events = engine.alarms().drainEvents();
-		if (!events.isEmpty() || tickCounter % SNAPSHOT_INTERVAL_TICKS == 0) {
-			// Alarmereignisse werden sofort mit einem vollständigen Snapshot übertragen.
-			broadcastSnapshot();
+		for (int id = 0; id < PLANT_COUNT; id++) {
+			Plant plant = plants[id];
+			if (plant.active && tickCounter % SIMULATION_INTERVAL_TICKS == 0) {
+				plant.engine.tick(SIMULATION_INTERVAL_TICKS / 20.0);
+			}
+			List<AlarmInstance> events = plant.engine.alarms().drainEvents();
+			if (!events.isEmpty() || tickCounter % SNAPSHOT_INTERVAL_TICKS == 0) {
+				// Alarmereignisse werden sofort mit einem vollständigen Snapshot übertragen.
+				broadcastSnapshot(id);
+			}
 		}
 		if (tickCounter % SAVE_INTERVAL_TICKS == 0) {
 			writeData();
@@ -214,35 +278,48 @@ public final class PlantManager {
 		if (isRecording()) {
 			return;
 		}
-		data.engineData = engine.save();
-		data.rpvFormed = engine.rpvFormed();
-		data.controllers = new ArrayList<>(formedControllers);
+		for (int id = 0; id < PLANT_COUNT; id++) {
+			Plant plant = plants[id];
+			data.setPlant(id, plant.active ? plant.engine.save() : new byte[0], new ArrayList<>(plant.formedControllers));
+		}
+		data.rpvFormed = engine().rpvFormed();
 		data.setDirty();
 	}
 
 	public PlantSnapshot snapshot() {
-		return engine.snapshot(PLANT_ID, ++sequence);
+		return snapshot(PLANT_ID);
 	}
 
-	private void broadcastSnapshot() {
+	public PlantSnapshot snapshot(int plantId) {
+		int id = clampId(plantId);
+		return plants[id].engine.snapshot(id, ++plants[id].sequence);
+	}
+
+	private void broadcastSnapshot(int plantId) {
 		List<ServerPlayer> players = server.getPlayerList().getPlayers();
 		if (players.isEmpty()) {
 			return;
 		}
-		PlantSnapshotPayload payload = new PlantSnapshotPayload(snapshot());
+		PlantSnapshotPayload payload = new PlantSnapshotPayload(snapshot(plantId));
 		for (ServerPlayer player : players) {
 			ServerPlayNetworking.send(player, payload);
 		}
 	}
 
 	private void sendInitial(ServerPlayer player) {
-		ServerPlayNetworking.send(player, new PlantSnapshotPayload(snapshot()));
-		ServerPlayNetworking.send(player, PlantHistoryPayload.of(PLANT_ID, engine));
+		for (int id = 0; id < PLANT_COUNT; id++) {
+			ServerPlayNetworking.send(player, new PlantSnapshotPayload(snapshot(id)));
+			ServerPlayNetworking.send(player, PlantHistoryPayload.of(id, engine(id)));
+		}
 	}
 
 	/** Sendet allen Spielern den aktuellen Verlauf, z. B. nach einem Szenario-Reset. */
 	public void broadcastHistory() {
-		PlantHistoryPayload payload = PlantHistoryPayload.of(PLANT_ID, engine);
+		broadcastHistory(PLANT_ID);
+	}
+
+	public void broadcastHistory(int plantId) {
+		PlantHistoryPayload payload = PlantHistoryPayload.of(clampId(plantId), engine(plantId));
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			ServerPlayNetworking.send(player, payload);
 		}

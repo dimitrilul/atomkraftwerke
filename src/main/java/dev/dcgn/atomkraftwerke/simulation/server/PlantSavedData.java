@@ -18,6 +18,7 @@ import java.util.Optional;
 /**
  * Persistenter Weltspeicher der Anlage (Variante A aus docs/project.md, Abschnitt 12.2).
  * Der Simulationszustand liegt als versioniertes Byte-Format vor, das der Simulationskern selbst schreibt.
+ * Die ursprünglichen Felder gehören zu Block 1, die Felder mit „_2“ sind für Block 2 dazugekommen.
  */
 public final class PlantSavedData extends SavedData {
 	public static final Codec<PlantSavedData> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -26,7 +27,9 @@ public final class PlantSavedData extends SavedData {
 			Codec.LONG.listOf().optionalFieldOf("controllers", List.of()).forGetter(d -> d.controllers),
 			BlockPos.CODEC.optionalFieldOf("demo_origin").forGetter(d -> Optional.ofNullable(d.demoOrigin)),
 			Codec.INT.optionalFieldOf("demo_version", 0).forGetter(d -> d.demoVersion),
-			RecordingBackup.CODEC.optionalFieldOf("recording_backup").forGetter(d -> Optional.ofNullable(d.recordingBackup))
+			RecordingBackup.CODEC.optionalFieldOf("recording_backup").forGetter(d -> Optional.ofNullable(d.recordingBackup)),
+			Codec.BYTE_BUFFER.optionalFieldOf("engine_2", ByteBuffer.allocate(0)).forGetter(d -> ByteBuffer.wrap(d.engineData2)),
+			Codec.LONG.listOf().optionalFieldOf("controllers_2", List.of()).forGetter(d -> d.controllers2)
 	).apply(i, PlantSavedData::new));
 
 	/**
@@ -36,9 +39,11 @@ public final class PlantSavedData extends SavedData {
 	public static final SavedDataType<PlantSavedData> TYPE = new SavedDataType<>(
 			Atomkraftwerke.id("plant"), PlantSavedData::new, CODEC, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
-	byte[] engineData;
+	private byte[] engineData;
 	boolean rpvFormed;
-	List<Long> controllers;
+	private List<Long> controllers;
+	private byte[] engineData2;
+	private List<Long> controllers2;
 	/** Ursprung und Bauversion der zuletzt gebauten Demonstrationsanlage. */
 	@Nullable BlockPos demoOrigin;
 	int demoVersion;
@@ -46,18 +51,44 @@ public final class PlantSavedData extends SavedData {
 	@Nullable RecordingBackup recordingBackup;
 
 	public PlantSavedData() {
-		this(ByteBuffer.allocate(0), false, List.of(), Optional.empty(), 0, Optional.empty());
+		this(ByteBuffer.allocate(0), false, List.of(), Optional.empty(), 0, Optional.empty(), ByteBuffer.allocate(0), List.of());
 	}
 
 	private PlantSavedData(ByteBuffer engine, boolean rpvFormed, List<Long> controllers,
-			Optional<BlockPos> demoOrigin, int demoVersion, Optional<RecordingBackup> recordingBackup) {
-		byte[] bytes = new byte[engine.remaining()];
-		engine.duplicate().get(bytes);
-		this.engineData = bytes;
+			Optional<BlockPos> demoOrigin, int demoVersion, Optional<RecordingBackup> recordingBackup,
+			ByteBuffer engine2, List<Long> controllers2) {
+		this.engineData = bytes(engine);
+		this.engineData2 = bytes(engine2);
+		this.controllers2 = List.copyOf(controllers2);
 		this.rpvFormed = rpvFormed;
 		this.controllers = List.copyOf(controllers);
 		this.demoOrigin = demoOrigin.orElse(null);
 		this.demoVersion = demoVersion;
 		this.recordingBackup = recordingBackup.orElse(null);
+	}
+
+	private static byte[] bytes(ByteBuffer buffer) {
+		byte[] bytes = new byte[buffer.remaining()];
+		buffer.duplicate().get(bytes);
+		return bytes;
+	}
+
+	byte[] engineData(int plantId) {
+		return plantId == 0 ? engineData : engineData2;
+	}
+
+	List<Long> controllers(int plantId) {
+		return plantId == 0 ? controllers : controllers2;
+	}
+
+	void setPlant(int plantId, byte[] engine, List<Long> formed) {
+		if (plantId == 0) {
+			engineData = engine;
+			controllers = formed;
+		} else {
+			engineData2 = engine;
+			controllers2 = formed;
+		}
+		setDirty();
 	}
 }

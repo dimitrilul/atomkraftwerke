@@ -6,7 +6,7 @@ Ein Befehl im Spiel nimmt alle Szenen auf. Den Sprechertext gibt es auch vorab z
 
 1. Eine neue **Flachwelt** im Kreativmodus mit erlaubten Befehlen anlegen und betreten.
 2. `/akw video` eingeben. Gibt es noch keine Demonstrationsanlage, wird sie an der eigenen Position gebaut.
-3. Warten. Der Fenstertitel zeigt den Fortschritt, **Esc** bricht ab. Das Fenster darf im Hintergrund liegen, aber nicht minimiert sein.
+3. Warten. Der Fenstertitel zeigt den Fortschritt, **Esc** bricht ab. Das Fenster darf im Hintergrund liegen und jede Größe haben, aber nicht minimiert sein.
 4. Am Ende steht im Chat der Ordner mit den Videos zum Anklicken: `atomkraftwerke-videos/<Datum>/` im Spielordner.
 
 | Befehl | Wirkung |
@@ -15,7 +15,7 @@ Ein Befehl im Spiel nimmt alle Szenen auf. Den Sprechertext gibt es auch vorab z
 | `/akw video szene 6` | nur Szene 6, z. B. zum Wiederholen |
 | `/akw video liste` | alle Szenen mit Länge |
 
-Außerhalb einer Flachwelt baut der Befehl nichts von selbst, weil dabei Gelände ersetzt wird. Dort zuerst `/akw demo` an einer ebenen Stelle ausführen. Auch in einer Flachwelt muss der Bauplatz (109 × 63 Blöcke) frei sein. In einer für das LAN geöffneten Welt geht die Aufnahme nicht.
+Außerhalb einer Flachwelt baut der Befehl nichts von selbst, weil dabei Gelände ersetzt wird. Dort zuerst `/akw demo` an einer ebenen Stelle ausführen. Auch in einer Flachwelt muss der Bauplatz (131 × 121 Blöcke) frei sein. In einer für das LAN geöffneten Welt geht die Aufnahme nicht.
 
 Die Aufnahme verändert die eigene Anlage nicht: Anlagenzustand, Position, Spielmodus, Uhrzeit und Einstellungen sind danach wieder wie vorher. Nur das Wetter bleibt klar.
 

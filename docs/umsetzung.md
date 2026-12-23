@@ -45,8 +45,22 @@ Für Szenarien, Zeitraffer und Video gibt es den Operator-Befehl `/akw`. Auch St
 | `/akw kuehlwasser start\|stopp` | Kühlwasserpumpe schalten |
 | `/akw video` | Alle Szenen des Erklärvideos aufnehmen; `/akw video szene <1–10>` nur eine, `/akw video liste` zeigt die Szenen |
 | `/akw demo` | Demonstrationsanlage nördlich der eigenen Position bauen |
+| `/akw block <1\|2> <befehl>` | `status`, `szenario`, `zeitraffer`, `staebe`, `notabschaltung`, `ruecksetzen`, `quittieren`, `pumpe` und `kuehlwasser` für einen bestimmten Block; ohne `block` gelten sie für Block 1 |
+| `/akw zuordnen <position> <1\|2>` | Monitor, Bedienpult, Reaktordruckbehälter-Controller oder Dampfauslass einem Block zuordnen |
 
-Demonstrationsanlage: `/akw demo` baut ein eingezäuntes Werksgelände von 109 × 63 Blöcken mit Straße, Parkplatz, Rasen und Bäumen. Alles, was dort steht, wird ersetzt; vorgesehen ist eine Flachwelt.
+Demonstrationsanlage: `/akw demo` baut ein eingezäuntes Werksgelände von 131 × 121 Blöcken mit Straßen, Parkplatz, Rasen und Bäumen. Alles, was dort steht, wird ersetzt; vorgesehen ist eine Flachwelt.
+
+| Bereich | Inhalt |
+|---|---|
+| Block 1 (Süden) und Block 2 (Norden) | je Reaktorgebäude mit Galerie, Abklingbecken und Personenschleuse, Maschinenhaus mit Laufsteg und Werkstatt, Kühlturm |
+| Leitwarten | Block 1 neben der Zufahrt, Block 2 westlich des Infozentrums |
+| Schaltanlage | zwischen den Maschinenhäusern: Transformatoren, Sammelschiene, Leistungsschalter und Freileitung nach Osten |
+| Notstromdiesel | vier Aggregate mit Tagestank; Schauobjekt ohne Einfluss auf die Simulation |
+| Zwischenlager | Halle mit Behältern für abgebrannte Brennelemente; ebenfalls Schauobjekt |
+
+Zwei Kraftwerksblöcke: Beide Reaktoren laufen unabhängig voneinander. Monitore und Pulte gehören immer zu einem Block; Bildschirme von Block 2 tragen oben die Kennzeichnung „Block 2“. Von Hand gesetzte Teile gehören zuerst zu Block 1. Das Video zeigt und steuert nur Block 1; Block 2 steht während der Aufnahme still.
+
+Ältere Anlagen (109 × 63 Blöcke) vergrößert `/akw video` vor der Aufnahme automatisch, wenn die neue Fläche im Norden und Westen frei ist. Umbauten innerhalb der Anlage werden dabei ersetzt.
 
 Dampfauslass: Dieser Block erzeugt die weißen Schwaden über dem Kühlturm. Ihre Stärke folgt der Abwärme der Anlage.
 
@@ -79,6 +93,11 @@ Diagnose: `./gradlew trace -PtraceArgs="TEMPERATURE_RISE 300 20"` gibt den Verla
 - Der Zustand „gebildet“ wird im Weltspeicher der Anlage gemerkt. Das Entladen des Chunks ändert ihn nicht, nur der Abbau des Controllers.
 - Ohne gebildeten Reaktordruckbehälter bleiben die Steuerstäbe eingefahren; Ausfahrbefehle werden abgelehnt.
 
+### Anlagen-Zuordnung (Abschnitt 11.6, Entscheidung E9)
+
+- Statt einer Anlage gibt es zwei Kraftwerksblöcke pro Welt (`PlantManager.PLANT_COUNT`). Jeder Monitor, jedes Pult, jeder Controller und jeder Dampfauslass speichert seine Anlagen-ID.
+- Block 2 ruht im Nennbetrieb, bis sein Reaktordruckbehälter steht oder er bedient wird. Welten aus früheren Versionen laden unverändert als Block 1.
+
 ### Monitore und Rendering (Abschnitt 7)
 
 - Entscheidung E7: Technik A (direktes Zeichnen). Rechtecke werden als farbige Vierecke über den Render-Typ für Texthintergründe gezeichnet, Text über den normalen Textpfad. Beides voll beleuchtet.
@@ -95,7 +114,7 @@ Diagnose: `./gradlew trace -PtraceArgs="TEMPERATURE_RISE 300 20"` gibt den Verla
 
 ### Multiplayer (Abschnitt 12)
 
-- Snapshots gehen derzeit an alle Spieler der Welt, nicht nur an Spieler in Reichweite der Leitwarte. Bei einer Anlage pro Welt ist die Datenmenge klein (etwa 150 Byte bei 4 Hz). Die Reichweitenbegrenzung folgt in M5.
+- Snapshots gehen derzeit an alle Spieler der Welt, nicht nur an Spieler in Reichweite der Leitwarte. Bei zwei Blöcken pro Welt ist die Datenmenge klein (je etwa 150 Byte bei 4 Hz). Die Reichweitenbegrenzung folgt in M5.
 - Beim Betreten der Welt erhält der Client zusätzlich den Verlauf der letzten 300 Sekunden Simulationszeit für die Trendkurven.
 
 ## Tests und Screenshots
@@ -103,16 +122,19 @@ Diagnose: `./gradlew trace -PtraceArgs="TEMPERATURE_RISE 300 20"` gibt den Verla
 - `./gradlew test` führt die Unit-Tests aus (Simulationskern, Alarme, Zahlenformat).
 - `./gradlew runClientGameTest` startet einen Client, baut die Demonstrationsanlage in einer Flachwelt, spielt die Videoszenen durch und legt Screenshots unter `build/run/clientGameTest/screenshots` ab. Im Container ohne Grafikkarte: `xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest`.
 
-- `./gradlew runClientGameTest -PgameArgs="-Dakw.test=video"` bedient die Pulte mit echten Klicks und nimmt das Video auf. Mit `-Dakw.test=screenshots` laufen nur die Screenshots. Weitere Schalter: `-Dakw.test.scene=7`, `-Dakw.video.width`, `-Dakw.video.height`, `-Dakw.video.fps` und `-Dakw.video.format=mov`. Ohne Grafikkarte kleine Werte wählen, z. B. 800 × 450 bei 2 Bildern pro Sekunde.
+- `./gradlew runClientGameTest -PgameArgs="-Dakw.test=video"` bedient die Pulte mit echten Klicks und nimmt das Video auf. Mit `-Dakw.test=screenshots` laufen nur die Screenshots, mit `-Dakw.test.shots=^7` davon nur die Bilder, deren Name zum regulären Ausdruck passt. Weitere Schalter: `-Dakw.test.scene=7`, `-Dakw.video.width`, `-Dakw.video.height` (ungerade Werte werden abgerundet), `-Dakw.video.fps` und `-Dakw.video.format=mov`. Ohne Grafikkarte kleine Werte wählen, z. B. 800 × 450 bei 2 Bildern pro Sekunde.
 - Unit-Tests prüfen für jede Szene, dass die Simulation zeigt, was der Sprechertext sagt.
 
 ## Screenshots
 
-Automatisch im Container erzeugt (Software-Rendering, Auflösung verkleinert).
+Automatisch vom Client-Gametest erzeugt (Auflösung verkleinert).
 
 | Ansicht | Bild |
 |---|---|
 | Demonstrationsanlage aus der Luft | ![Luftbild](screenshots/01_anlage_luftbild.jpg) |
+| Block 2 mit Schaltanlage | ![Block 2](screenshots/72_block2_von_weststrasse.jpg) |
+| Schaltanlage | ![Schaltanlage](screenshots/76_schaltanlage.jpg) |
+| Zwischenlager | ![Zwischenlager](screenshots/81_zwischenlager_innen.jpg) |
 | Reaktordruckbehälter-Multiblock mit Controller | ![RDB](screenshots/05_reaktordruckbehaelter.jpg) |
 | Leitwarte im Normalbetrieb | ![Leitwarte](screenshots/07_leitwarte_normalbetrieb.jpg) |
 | Reaktorübersicht im Normalbetrieb | ![Übersicht](screenshots/10_reaktoruebersicht_normal.jpg) |

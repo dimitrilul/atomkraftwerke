@@ -131,14 +131,14 @@ public class ControlDeskBlock extends BaseEntityBlock {
 		desk.markPressed(buttonIndex);
 		int index = button.index();
 		if (button.action() == ConsoleAction.ACKNOWLEDGE_ONE) {
-			index = firstUnacknowledged(plant);
+			index = firstUnacknowledged(plant, desk.plantId());
 		}
-		boolean ok = plant.perform(button.action().command(index));
+		boolean ok = plant.perform(desk.plantId(), button.action().command(index));
 		return button.action().message(ok, index);
 	}
 
-	private static int firstUnacknowledged(PlantManager plant) {
-		for (AlarmInstance a : plant.engine().alarms().currentAlarms()) {
+	private static int firstUnacknowledged(PlantManager plant, int plantId) {
+		for (AlarmInstance a : plant.engine(plantId).alarms().currentAlarms()) {
 			if (a.state == AlarmState.ACTIVE_UNACKNOWLEDGED || a.state == AlarmState.CLEARED_UNACKNOWLEDGED) {
 				return a.id.ordinal();
 			}

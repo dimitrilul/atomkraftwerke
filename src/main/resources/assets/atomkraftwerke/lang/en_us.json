@@ -15,5 +15,10 @@
   "block.atomkraftwerke.monitor": "Monitor",
   "block.atomkraftwerke.control_desk": "Control Desk",
   "block.atomkraftwerke.steam_outlet": "Steam Outlet",
+  "block.atomkraftwerke.transformer": "Transformer",
+  "block.atomkraftwerke.switchgear": "Circuit Breaker",
+  "block.atomkraftwerke.insulator": "Insulator",
+  "block.atomkraftwerke.diesel_generator": "Emergency Diesel Generator",
+  "block.atomkraftwerke.storage_cask": "Storage Cask",
   "itemGroup.atomkraftwerke": "Nuclear Power Plants"
 }

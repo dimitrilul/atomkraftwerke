@@ -1,9 +1,7 @@
 package dev.dcgn.atomkraftwerke.demo;
 
-import dev.dcgn.atomkraftwerke.blockentity.ControlDeskBlockEntity;
-import dev.dcgn.atomkraftwerke.blockentity.MonitorBlockEntity;
-import dev.dcgn.atomkraftwerke.blocks.MachineBlock;
-import dev.dcgn.atomkraftwerke.blocks.MonitorBlock;
+import dev.dcgn.atomkraftwerke.blockentity.ReactorControllerBlockEntity;
+import dev.dcgn.atomkraftwerke.blockentity.SteamOutletBlockEntity;
 import dev.dcgn.atomkraftwerke.blocks.PipeBlock;
 import dev.dcgn.atomkraftwerke.blocks.ReactorControllerBlock;
 import dev.dcgn.atomkraftwerke.controls.ConsoleType;
@@ -27,7 +25,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * Reaktorgebäude mit Reaktordruckbehälter und Primärkreislauf, Maschinenhaus und Kühlturm.
  * Die Anlage wird nördlich (negative z-Richtung) des Ursprungs gebaut. Alle Maße sind in Blöcken.
  */
-public final class DemoPlantBuilder {
+public final class DemoPlantBuilder extends BuildArea {
 	/** Positionen, die Tests und Screenshots als Kamerastandorte nutzen (relativ zum Ursprung). */
 	public static final BlockPos CONTROL_ROOM_VIEW = new BlockPos(0, 0, -4);
 	public static final BlockPos REACTOR_CENTER = new BlockPos(-15, 0, -34);
@@ -35,23 +33,28 @@ public final class DemoPlantBuilder {
 	public static final BlockPos COOLING_TOWER_CENTER = new BlockPos(50, 0, -34);
 
 	/** Wird erhöht, wenn das Video neue Bauteile braucht; ältere Anlagen werden dann vor der Aufnahme erneuert. */
-	public static final int VERSION = 1;
+	public static final int VERSION = 2;
 	/** z-Position der Bedienpulte in der Leitwarte. */
 	public static final int DESK_Z = -9;
 	/** Werksgelände innerhalb des Zauns (relativ zum Ursprung). */
-	private static final int WEST = -38;
+	private static final int WEST = -60;
 	private static final int EAST = 70;
-	private static final int NORTH = -54;
+	private static final int NORTH = -112;
 	private static final int SOUTH = 8;
 	/** Höhe des Kühlturms, des höchsten Bauwerks. */
 	private static final int HEIGHT = 36;
+	/** Bis zu dieser Höhe wird vor dem Bau geräumt (Bäume, Zaun und Reste älterer Anlagen). */
+	private static final int CLEAR_HEIGHT = 14;
+	/** Gelände der ersten Version; alles außerhalb kam mit dem zweiten Block dazu. */
+	private static final int OLD_WEST = -38;
+	private static final int OLD_NORTH = -54;
 
-	private final ServerLevel level;
-	private final BlockPos origin;
+	/** Block 2 steht um diese Strecke versetzt nördlich von Block 1, seine Leitwarte westlich des Infozentrums. */
+	public static final int UNIT_TWO_Z = -56;
+	public static final int CONTROL_ROOM_TWO_X = -48;
 
-	private DemoPlantBuilder(ServerLevel level, BlockPos origin) {
-		this.level = level;
-		this.origin = origin;
+	private DemoPlantBuilder(ServerLevel level, BlockPos origin, int plantId) {
+		super(level, origin, plantId);
 	}
 
 	/** Position des Pults mit diesem Konsolentyp relativ zum Ursprung. */
@@ -60,14 +63,14 @@ public final class DemoPlantBuilder {
 	}
 
 	public static void build(ServerLevel level, BlockPos origin, Direction unused) {
-		DemoPlantBuilder b = new DemoPlantBuilder(level, origin);
+		DemoPlantBuilder b = new DemoPlantBuilder(level, origin, 0);
 		b.ground();
 		b.controlRoom();
 		b.lessonHall();
-		b.reactorBuilding();
-		b.turbineHall();
-		b.coolingTower();
-		b.connectingPipes();
+		b.powerUnit();
+		new DemoPlantBuilder(level, origin.offset(CONTROL_ROOM_TWO_X, 0, 0), 1).controlRoom();
+		new DemoPlantBuilder(level, origin.offset(0, 0, UNIT_TWO_Z), 1).powerUnit();
+		PowerBuildings.build(level, origin);
 		b.landscaping();
 		// Das Video wird immer in der Oberwelt aufgenommen.
 		if (level.dimension() == Level.OVERWORLD) {
@@ -75,9 +78,27 @@ public final class DemoPlantBuilder {
 		}
 	}
 
+	/** Reaktorgebäude, Maschinenhaus und Kühlturm eines Kraftwerksblocks. */
+	private void powerUnit() {
+		reactorBuilding();
+		turbineHall();
+		coolingTower();
+		connectingPipes();
+	}
+
 	/** Prüft, ob auf dem ganzen Werksgelände nichts steht (höchstens Gras und Ähnliches). */
 	public static boolean isSiteClear(ServerLevel level, BlockPos origin) {
-		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(WEST, 0, NORTH), origin.offset(EAST, HEIGHT, SOUTH))) {
+		return isClear(level, origin, WEST, NORTH, EAST, SOUTH);
+	}
+
+	/** Prüft vor dem Erneuern einer älteren Anlage, ob die neu hinzukommende Fläche frei ist. */
+	public static boolean isUpgradeClear(ServerLevel level, BlockPos origin, int oldVersion) {
+		return oldVersion >= 2 || isClear(level, origin, WEST, NORTH, OLD_WEST - 1, SOUTH)
+				&& isClear(level, origin, OLD_WEST, NORTH, EAST, OLD_NORTH - 1);
+	}
+
+	private static boolean isClear(ServerLevel level, BlockPos origin, int x1, int z1, int x2, int z2) {
+		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(x1, 0, z1), origin.offset(x2, HEIGHT, z2))) {
 			if (!level.getBlockState(pos).canBeReplaced()) {
 				return false;
 			}
@@ -85,88 +106,38 @@ public final class DemoPlantBuilder {
 		return true;
 	}
 
-	// --- Hilfsfunktionen ---------------------------------------------------------------------
-
-	private BlockPos at(int x, int y, int z) {
-		return origin.offset(x, y, z);
-	}
-
-	private void set(int x, int y, int z, BlockState state) {
-		level.setBlock(at(x, y, z), state, Block.UPDATE_CLIENTS);
-	}
-
-	private void set(int x, int y, int z, Block block) {
-		set(x, y, z, block.defaultBlockState());
-	}
-
-	private void fill(int x1, int y1, int z1, int x2, int y2, int z2, BlockState state) {
-		for (int x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
-			for (int y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
-				for (int z = Math.min(z1, z2); z <= Math.max(z1, z2); z++) {
-					set(x, y, z, state);
-				}
-			}
-		}
-	}
-
-	private void fill(int x1, int y1, int z1, int x2, int y2, int z2, Block block) {
-		fill(x1, y1, z1, x2, y2, z2, block.defaultBlockState());
-	}
-
-	/** Quader mit Wänden, Boden und Decke, innen leer. */
-	private void hollowBox(int x1, int y1, int z1, int x2, int y2, int z2, Block wall, Block floor, Block roof) {
-		fill(x1, y1, z1, x2, y2, z2, Blocks.AIR);
-		fill(x1, y1, z1, x2, y1, z2, floor);
-		fill(x1, y2, z1, x2, y2, z2, roof);
-		fill(x1, y1, z1, x1, y2, z2, wall);
-		fill(x2, y1, z1, x2, y2, z2, wall);
-		fill(x1, y1, z1, x2, y2, z1, wall);
-		fill(x1, y1, z2, x2, y2, z2, wall);
-	}
-
-	private BlockState facing(Block block, Direction dir) {
-		return block.defaultBlockState().setValue(MachineBlock.FACING, dir);
-	}
-
-	private BlockState pipe(Block block, Direction.Axis axis) {
-		return block.defaultBlockState().setValue(PipeBlock.AXIS, axis);
-	}
-
-	private void monitorWall(int x1, int y1, int z, int width, int height, Direction facing, ScreenType type) {
-		Direction right = facing.getCounterClockWise();
-		for (int dx = 0; dx < width; dx++) {
-			for (int dy = 0; dy < height; dy++) {
-				BlockPos pos = at(x1, y1 + dy, z).relative(right, dx);
-				level.setBlock(pos, ModBlocks.MONITOR.defaultBlockState().setValue(MonitorBlock.FACING, facing), Block.UPDATE_CLIENTS);
-				if (level.getBlockEntity(pos) instanceof MonitorBlockEntity be) {
-					be.setScreenType(type);
-				}
-			}
-		}
-	}
-
 	// --- Bauabschnitte ----------------------------------------------------------------------
 
 	/** Rasen, Straßen und gepflasterte Flächen; die Gebäude werden danach daraufgesetzt. */
 	private void ground() {
-		fill(WEST, 0, NORTH, EAST, 6, SOUTH, Blocks.AIR);
+		fill(WEST, 0, NORTH, EAST, CLEAR_HEIGHT, SOUTH, Blocks.AIR);
 		fill(WEST, -2, NORTH, EAST, -2, SOUTH, Blocks.DIRT);
 		fill(WEST, -1, NORTH, EAST, -1, SOUTH, Blocks.GRASS_BLOCK);
 
-		// Gepflasterte Ränder um die Gebäude
-		disc(REACTOR_CENTER.getX(), REACTOR_CENTER.getZ(), 14, Blocks.POLISHED_ANDESITE);
-		disc(COOLING_TOWER_CENTER.getX(), COOLING_TOWER_CENTER.getZ(), 15, Blocks.POLISHED_ANDESITE);
-		fill(8, -1, -44, 38, -1, -21, Blocks.POLISHED_ANDESITE);
+		// Gepflasterte Ränder um die Gebäude beider Blöcke
+		for (int dz : new int[]{0, UNIT_TWO_Z}) {
+			disc(REACTOR_CENTER.getX(), REACTOR_CENTER.getZ() + dz, 14, Blocks.POLISHED_ANDESITE);
+			disc(COOLING_TOWER_CENTER.getX(), COOLING_TOWER_CENTER.getZ() + dz, 15, Blocks.POLISHED_ANDESITE);
+			fill(8, -1, -44 + dz, 38, -1, -21 + dz, Blocks.POLISHED_ANDESITE);
+		}
 		fill(-34, -1, -15, 11, -1, 1, Blocks.POLISHED_ANDESITE);
+		// Leitwarte von Block 2 mit Weg von ihrer Tür zum Platz vor dem Infozentrum
+		fill(-58, -1, -14, -37, -1, 1, Blocks.POLISHED_ANDESITE);
+		fill(-36, -1, -1, -35, -1, 1, Blocks.POLISHED_ANDESITE);
 		// Weg vom Eingang der Leitwarte zur Zufahrt
 		fill(-1, -1, 2, 1, -1, 5, Blocks.POLISHED_ANDESITE);
 		fill(-1, -1, 3, 12, -1, 5, Blocks.POLISHED_ANDESITE);
 
-		// Werksstraße von West nach Ost und Zufahrt vom Tor im Süden, mit Bordstein und Mittellinie
+		// Werksstraße von West nach Ost, Zufahrt vom Tor im Süden, Weststraße zu Block 2 und Querstraße:
+		// erst alle Bordsteine, dann die Fahrbahnen, damit die Einmündungen offen bleiben.
 		fill(WEST + 2, -1, -21, EAST - 2, -1, -15, Blocks.SMOOTH_STONE);
 		fill(12, -1, -15, 18, -1, SOUTH, Blocks.SMOOTH_STONE);
+		fill(-37, -1, -106, -33, -1, -22, Blocks.SMOOTH_STONE);
+		fill(-33, -1, -65, 6, -1, -59, Blocks.SMOOTH_STONE);
 		fill(WEST + 2, -1, -20, EAST - 2, -1, -16, Blocks.GRAY_CONCRETE);
 		fill(13, -1, -16, 17, -1, SOUTH, Blocks.GRAY_CONCRETE);
+		fill(-36, -1, -105, -34, -1, -21, Blocks.GRAY_CONCRETE);
+		fill(-33, -1, -64, 5, -1, -60, Blocks.GRAY_CONCRETE);
 		for (int x = WEST + 4; x <= EAST - 4; x++) {
 			if (Math.floorMod(x, 5) < 3 && (x < 12 || x > 18)) {
 				set(x, -1, -18, Blocks.WHITE_CONCRETE);
@@ -175,6 +146,16 @@ public final class DemoPlantBuilder {
 		for (int z = -14; z <= SOUTH; z++) {
 			if (Math.floorMod(z, 5) < 3) {
 				set(15, -1, z, Blocks.WHITE_CONCRETE);
+			}
+		}
+		for (int z = -104; z <= -23; z++) {
+			if (Math.floorMod(z, 5) < 3 && (z < -64 || z > -60)) {
+				set(-35, -1, z, Blocks.WHITE_CONCRETE);
+			}
+		}
+		for (int x = -31; x <= 3; x++) {
+			if (Math.floorMod(x, 5) < 3) {
+				set(x, -1, -62, Blocks.WHITE_CONCRETE);
 			}
 		}
 
@@ -202,29 +183,44 @@ public final class DemoPlantBuilder {
 	/** Zaun, Bäume, Hecken, Laternen und Blumen. Bäume stehen so, dass sie keine Kamerafahrt des Videos verdecken. */
 	private void landscaping() {
 		fence();
-		for (int x = -34; x <= 66; x += 8) {
+		for (int x = -54; x <= 66; x += 8) {
 			tree(x, NORTH + 3);
 		}
-		for (int z = -46; z <= -26; z += 7) {
-			tree(WEST + 3, z);
-		}
-		for (int x : new int[]{-33, -26, -19, -12, -6, 7, 24, 31, 40, 48, 56, 64}) {
+		for (int x : new int[]{-54, -47, -40, -33, -26, -19, -12, -6, 7, 24, 31, 40, 48, 56, 64}) {
 			tree(x, 5);
 		}
 		tree(66, -8);
 		tree(58, -3);
-		tree(3, -40);
-		tree(3, -46);
+		// Ostzaun neben den Kühltürmen (die Leitungstrasse bleibt frei)
+		tree(66, -46);
+		tree(66, -79);
+		tree(66, -104);
+		// Wiese zwischen Zwischenlager und Notstromdiesel
+		tree(-54, -64);
+		tree(-45, -66);
+		tree(-55, -52);
+		tree(-46, -55);
+		for (int dz : new int[]{0, UNIT_TWO_Z}) {
+			tree(3, -40 + dz);
+			tree(3, -46 + dz);
+		}
 		// Hecken vor Leitwarte und Infozentrum sowie am Parkplatz
 		for (int x = -31; x <= 8; x++) {
 			if (x < -13 || (x > -9 && x < -3) || x > 3) {
 				hedge(x, 2);
 			}
 		}
+		for (int x = -56; x <= -40; x++) {
+			if (x < -51 || x > -45) {
+				hedge(x, 2);
+			}
+		}
 		for (int z = -11; z <= -1; z++) {
 			hedge(36, z);
 		}
-		int[][] lamps = {{-34, -14}, {-3, -21}, {5, -21}, {42, -21}, {56, -14}, {11, -11}, {11, -3}, {19, 0}, {19, -12}, {35, -12}};
+		int[][] lamps = {{-34, -14}, {-3, -21}, {5, -21}, {42, -21}, {56, -14}, {11, -11}, {11, -3}, {19, 0}, {19, -12}, {35, -12},
+				{-31, -28}, {-31, -42}, {-31, -54}, {-31, -72}, {-31, -86}, {-31, -100}, {-20, -57}, {-12, -67}, {-6, -57},
+				{-45, -23}, {-36, -12}, {-36, -3}};
 		for (int[] l : lamps) {
 			lamp(l[0], l[1]);
 		}
@@ -346,13 +342,7 @@ public final class DemoPlantBuilder {
 		// Schichtleiterpult mit kleinem Monitor
 		desk(0, -6, ConsoleType.STATION);
 		monitorWall(0, 1, -6, 1, 1, Direction.SOUTH, ScreenType.ALARMS);
-	}
-
-	private void desk(int x, int z, ConsoleType type) {
-		set(x, 0, z, facing(ModBlocks.CONTROL_DESK, Direction.SOUTH));
-		if (level.getBlockEntity(at(x, 0, z)) instanceof ControlDeskBlockEntity be) {
-			be.setConsoleType(type);
-		}
+		new Interiors(level, origin, plantId).controlRoom();
 	}
 
 	/** Infozentrum westlich der Leitwarte mit vier Erklärtafeln (je 7 × 4 Blöcke). */
@@ -369,6 +359,7 @@ public final class DemoPlantBuilder {
 		monitorWall(-21, 1, -14, 7, 4, Direction.SOUTH, ScreenType.LESSON_FISSION);
 		monitorWall(-15, 1, -2, 7, 4, Direction.NORTH, ScreenType.LESSON_CHAIN);
 		monitorWall(-24, 1, -2, 7, 4, Direction.NORTH, ScreenType.LESSON_ENERGY);
+		new Interiors(level, origin, plantId).lessonHall();
 	}
 
 	private void reactorBuilding() {
@@ -429,6 +420,9 @@ public final class DemoPlantBuilder {
 		BlockPos controller = at(cx, 1, cz + 1);
 		level.setBlock(controller, ModBlocks.REACTOR_CONTROLLER.defaultBlockState()
 				.setValue(ReactorControllerBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+		if (level.getBlockEntity(controller) instanceof ReactorControllerBlockEntity be) {
+			be.setPlantId(plantId);
+		}
 		ReactorVesselStructure.build(level, controller, Direction.SOUTH);
 
 		// Dampferzeuger (5 hoch) links und rechts, Druckhalter (4 hoch) hinten
@@ -487,6 +481,22 @@ public final class DemoPlantBuilder {
 			set(cx + x, 11, cz + 2, Blocks.IRON_BLOCK);
 		}
 		fill(cx - 1, 11, cz - 1, cx + 1, 11, cz + 1, Blocks.YELLOW_CONCRETE);
+		unitNumber(cx, cz + radius);
+		new Interiors(level, origin, plantId).reactorBuilding();
+	}
+
+	/** Große Blocknummer außen auf der Südseite des Reaktorgebäudes, über dem Fensterband (Raster 5 × 7). */
+	private void unitNumber(int cx, int z) {
+		String[] rows = plantId == 0
+				? new String[]{"..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."}
+				: new String[]{".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"};
+		for (int row = 0; row < rows.length; row++) {
+			for (int column = 0; column < rows[row].length(); column++) {
+				if (rows[row].charAt(column) == '#') {
+					set(cx - 2 + column, 12 - row, z, Blocks.GRAY_CONCRETE);
+				}
+			}
+		}
 	}
 
 	/** Höhe der Kuppel über der Wandkrone an (x, z), oder -1 außerhalb. */
@@ -547,6 +557,7 @@ public final class DemoPlantBuilder {
 		fill(20, 9, z1 + 1, 21, 9, z2 - 1, Blocks.YELLOW_CONCRETE);
 		// Tor zur Leitwarte hin
 		fill(20, 0, z2, 24, 4, z2, Blocks.AIR);
+		new Interiors(level, origin, plantId).turbineHall();
 	}
 
 	private void coolingTower() {
@@ -595,6 +606,9 @@ public final class DemoPlantBuilder {
 		int steamLevel = height - 5;
 		fill(cx - 8, steamLevel - 1, cz, cx + 8, steamLevel - 1, cz, Blocks.SMOOTH_STONE);
 		set(cx, steamLevel, cz, ModBlocks.STEAM_OUTLET);
+		if (level.getBlockEntity(at(cx, steamLevel, cz)) instanceof SteamOutletBlockEntity be) {
+			be.setPlantId(plantId);
+		}
 	}
 
 	private void connectingPipes() {

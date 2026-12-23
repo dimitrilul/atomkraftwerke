@@ -39,6 +39,7 @@ public class ControlDeskRenderer implements BlockEntityRenderer<ControlDeskBlock
 		int pressCount;
 		long pressedAt = Long.MIN_VALUE / 2;
 		int key;
+		int plantId;
 		@Nullable ScreenFrame frame;
 	}
 
@@ -81,12 +82,14 @@ public class ControlDeskRenderer implements BlockEntityRenderer<ControlDeskBlock
 		int pressed = lit ? be.pressedButton() : -1;
 		boolean blink = (now / 500) % 2 == 0;
 		int key = ((be.consoleType().ordinal() * 32 + pressed + 1) * 2 + (be.coverOpen() ? 1 : 0)) * 2 + (blink ? 1 : 0);
-		long version = ClientPlantCache.version();
-		if (cache.frame == null || cache.key != key || cache.frame.dataVersion != version) {
+		long version = ClientPlantCache.version(be.plantId());
+		if (cache.frame == null || cache.key != key || cache.plantId != be.plantId()
+				|| cache.frame.dataVersion != version) {
 			ScreenCanvas canvas = new ScreenCanvas(font, ConsoleType.SURFACE, ConsoleType.SURFACE);
-			ConsoleLayouts.draw(canvas, be.consoleType(), ClientPlantCache.current(), be.coverOpen(), pressed, blink);
+			ConsoleLayouts.draw(canvas, be.consoleType(), ClientPlantCache.current(be.plantId()), be.coverOpen(), pressed, blink);
 			cache.frame = canvas.build(0, 0, 1, version, 1, 1, 0, false);
 			cache.key = key;
+			cache.plantId = be.plantId();
 		}
 		return cache.frame;
 	}

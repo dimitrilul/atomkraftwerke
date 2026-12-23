@@ -16,6 +16,11 @@
     "atomkraftwerke:insulated_pipe",
     "atomkraftwerke:monitor",
     "atomkraftwerke:control_desk",
-    "atomkraftwerke:steam_outlet"
+    "atomkraftwerke:steam_outlet",
+    "atomkraftwerke:transformer",
+    "atomkraftwerke:switchgear",
+    "atomkraftwerke:insulator",
+    "atomkraftwerke:diesel_generator",
+    "atomkraftwerke:storage_cask"
   ]
 }

@@ -19,6 +19,8 @@ final class SceneFile {
 	private static final CompletableFuture<byte[]> END = CompletableFuture.completedFuture(new byte[0]);
 
 	private final VideoWriter writer;
+	private final int width;
+	private final int height;
 	private final ExecutorService encoders;
 	private final BlockingQueue<CompletableFuture<byte[]>> queue = new LinkedBlockingQueue<>();
 	private final AtomicInteger pending;
@@ -27,8 +29,10 @@ final class SceneFile {
 	/** Nur auf dem Client-Thread verwendet. */
 	private boolean finished;
 
-	SceneFile(VideoWriter writer, ExecutorService encoders, AtomicInteger pending) {
+	SceneFile(VideoWriter writer, int width, int height, ExecutorService encoders, AtomicInteger pending) {
 		this.writer = writer;
+		this.width = width;
+		this.height = height;
 		this.encoders = encoders;
 		this.pending = pending;
 		Thread thread = new Thread(this::run, "AKW-Videodatei");
@@ -54,6 +58,11 @@ final class SceneFile {
 
 	private void encode(NativeImage image, CompletableFuture<byte[]> slot) {
 		try (image) {
+			// Ein Bild in anderer Größe würde in der Videodatei alle folgenden Bilder verschieben.
+			if (image.getWidth() != width || image.getHeight() != height) {
+				throw new IOException("Bild in falscher Größe: " + image.getWidth() + " x " + image.getHeight()
+						+ " statt " + width + " x " + height);
+			}
 			slot.complete(aborted ? new byte[0] : writer.encode(image.getPixels()));
 		} catch (Throwable e) {
 			slot.completeExceptionally(e);

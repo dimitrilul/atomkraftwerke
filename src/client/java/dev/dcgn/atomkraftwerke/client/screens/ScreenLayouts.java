@@ -225,7 +225,7 @@ public final class ScreenLayouts {
 		}
 		float trendY = top + rows * (tileH + 3);
 		trend(c, gx, trendY, gw, bottom - trendY, "Leistung thermisch (orange), Nachzerfallswärme (blau)", "MW",
-				new TrendHistory[]{ClientPlantCache.trend(THERMAL_POWER), ClientPlantCache.trend(DECAY_HEAT)},
+				new TrendHistory[]{ClientPlantCache.trend(s.plantId(), THERMAL_POWER), ClientPlantCache.trend(s.plantId(), DECAY_HEAT)},
 				new int[]{HEAT, STATUS_INFO}, 0, P_NOM * 1.1);
 	}
 
@@ -301,7 +301,7 @@ public final class ScreenLayouts {
 		float y3 = y2 + th + 3;
 		if (bottom - y3 > 14) {
 			trend(c, 4, y3, w, bottom - y3, "Thermische und elektrische Leistung", "MW",
-					new TrendHistory[]{ClientPlantCache.trend(THERMAL_POWER), ClientPlantCache.trend(ELECTRICAL_POWER)},
+					new TrendHistory[]{ClientPlantCache.trend(s.plantId(), THERMAL_POWER), ClientPlantCache.trend(s.plantId(), ELECTRICAL_POWER)},
 					new int[]{HEAT, ACCENT}, 0, P_NOM * 1.1);
 		}
 	}
@@ -326,7 +326,7 @@ public final class ScreenLayouts {
 		float y3 = y2 + th + 3;
 		if (bottom - y3 > 14) {
 			trend(c, 4, y3, w, bottom - y3, "Elektrische Leistung (MW el)", "MW",
-					new TrendHistory[]{ClientPlantCache.trend(ELECTRICAL_POWER)}, new int[]{ACCENT}, 0, 1200);
+					new TrendHistory[]{ClientPlantCache.trend(s.plantId(), ELECTRICAL_POWER)}, new int[]{ACCENT}, 0, 1200);
 		}
 	}
 
@@ -435,7 +435,7 @@ public final class ScreenLayouts {
 		float ty = top + flowH + 3;
 		if (bottom - ty > 14) {
 			trend(c, 4, ty, w, bottom - ty, "Leistung thermisch (orange) und elektrisch (blau)", "MW",
-					new TrendHistory[]{ClientPlantCache.trend(THERMAL_POWER), ClientPlantCache.trend(ELECTRICAL_POWER)},
+					new TrendHistory[]{ClientPlantCache.trend(s.plantId(), THERMAL_POWER), ClientPlantCache.trend(s.plantId(), ELECTRICAL_POWER)},
 					new int[]{HEAT, ACCENT}, 0, P_NOM * 1.1);
 		}
 	}
@@ -445,7 +445,16 @@ public final class ScreenLayouts {
 	private static void compact(ScreenCanvas c, ScreenType type, PlantSnapshot s, boolean blink) {
 		boolean scram = s.flag(PlantSnapshot.FLAG_SCRAM);
 		c.rect(0, 0, c.width, 11, scram ? STATUS_CRITICAL : PANEL, LAYER_PANEL);
-		c.text(3, 2.5f, c.fit(scram ? "NOTABSCHALTUNG" : type.germanName(), c.width - 6, SMALL), TEXT_PRIMARY, SMALL);
+		String title = scram ? "NOTABSCHALTUNG" : type.germanName();
+		float titleWidth = c.width - 6;
+		if (s.plantId() > 0) {
+			// Kennzeichnung rechts, links vom Statusquadrat der Alarmansicht
+			float right = c.width - (type == ScreenType.ALARMS ? 8 : 2);
+			String marker = blockName(s.plantId());
+			c.textRight(right, 3, marker, TEXT_PRIMARY, TINY);
+			titleWidth = right - c.textWidth(marker, TINY) - 5;
+		}
+		c.text(3, 2.5f, c.fit(title, titleWidth, SMALL), TEXT_PRIMARY, SMALL);
 		String[][] values = switch (type) {
 			case LESSON_CHEMISTRY, LESSON_FISSION, LESSON_CHAIN, LESSON_ENERGY -> new String[0][];
 			case REACTOR_OVERVIEW, POWER_GENERATION -> new String[][]{
