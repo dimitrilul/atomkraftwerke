@@ -6,7 +6,7 @@ Ein Befehl im Spiel nimmt alle Szenen auf. Den Sprechertext gibt es auch vorab z
 
 1. Eine neue **Flachwelt** im Kreativmodus mit erlaubten Befehlen anlegen und betreten.
 2. `/akw video` eingeben. Gibt es noch keine Demonstrationsanlage, wird sie an der eigenen Position gebaut.
-3. Warten. Der Fenstertitel zeigt den Fortschritt, **Esc** bricht ab. Das Fenster darf im Hintergrund liegen, aber nicht minimiert sein.
+3. Warten. Der Fenstertitel zeigt den Fortschritt, **Esc** bricht ab. Das Fenster darf im Hintergrund liegen und jede Größe haben, aber nicht minimiert sein.
 4. Am Ende steht im Chat der Ordner mit den Videos zum Anklicken: `atomkraftwerke-videos/<Datum>/` im Spielordner.
 
 | Befehl | Wirkung |

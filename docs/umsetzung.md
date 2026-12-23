@@ -122,7 +122,7 @@ Diagnose: `./gradlew trace -PtraceArgs="TEMPERATURE_RISE 300 20"` gibt den Verla
 - `./gradlew test` führt die Unit-Tests aus (Simulationskern, Alarme, Zahlenformat).
 - `./gradlew runClientGameTest` startet einen Client, baut die Demonstrationsanlage in einer Flachwelt, spielt die Videoszenen durch und legt Screenshots unter `build/run/clientGameTest/screenshots` ab. Im Container ohne Grafikkarte: `xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest`.
 
-- `./gradlew runClientGameTest -PgameArgs="-Dakw.test=video"` bedient die Pulte mit echten Klicks und nimmt das Video auf. Mit `-Dakw.test=screenshots` laufen nur die Screenshots, mit `-Dakw.test.shots=^7` davon nur die Bilder, deren Name zum regulären Ausdruck passt. Weitere Schalter: `-Dakw.test.scene=7`, `-Dakw.video.width`, `-Dakw.video.height`, `-Dakw.video.fps` und `-Dakw.video.format=mov`. Ohne Grafikkarte kleine Werte wählen, z. B. 800 × 450 bei 2 Bildern pro Sekunde.
+- `./gradlew runClientGameTest -PgameArgs="-Dakw.test=video"` bedient die Pulte mit echten Klicks und nimmt das Video auf. Mit `-Dakw.test=screenshots` laufen nur die Screenshots, mit `-Dakw.test.shots=^7` davon nur die Bilder, deren Name zum regulären Ausdruck passt. Weitere Schalter: `-Dakw.test.scene=7`, `-Dakw.video.width`, `-Dakw.video.height` (ungerade Werte werden abgerundet), `-Dakw.video.fps` und `-Dakw.video.format=mov`. Ohne Grafikkarte kleine Werte wählen, z. B. 800 × 450 bei 2 Bildern pro Sekunde.
 - Unit-Tests prüfen für jede Szene, dass die Simulation zeigt, was der Sprechertext sagt.
 
 ## Screenshots

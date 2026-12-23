@@ -225,13 +225,29 @@ public class VideoGameTest implements FabricClientGameTest {
 		ctx.waitTicks(4);
 	}
 
+	/** Fenstergröße während der Aufnahme mehrfach ändern: Kein Bild darf in falscher Größe im Video landen. */
+	private static void resizeDuringRecording(ClientGameTestContext ctx) {
+		int[][] sizes = {{1280, 800}, {1024, 768}, {1001, 701}};
+		int[] last = sizes[0];
+		for (int i = 0; i < 90 && ctx.computeOnClient(mc -> VideoRecorder.isActive()); i++) {
+			last = sizes[i % sizes.length];
+			ctx.getInput().resizeWindow(last[0], last[1]);
+			ctx.waitTicks(7);
+		}
+		int[] expected = last;
+		ctx.waitFor(mc -> !VideoRecorder.isActive(), 1_000_000);
+		check(ctx.computeOnClient(mc -> mc.getWindow().getWidth() == expected[0] && mc.getWindow().getHeight() == expected[1]
+				&& mc.getMainRenderTarget().width == expected[0] && mc.getMainRenderTarget().height == expected[1]),
+				"nach der Aufnahme gilt die aktuelle Fenstergröße");
+	}
+
 	private static void record(ClientGameTestContext ctx, TestServerContext server) {
 		int scene = Integer.getInteger("akw.test.scene", 0);
 		double timeBefore = server.computeOnServer(s -> PlantManager.get(s).engine().state().simulationTime);
 		Path root = ctx.computeOnClient(mc -> mc.gameDirectory.toPath().resolve("atomkraftwerke-videos"));
 		server.runCommand("execute as @a run akw video" + (scene == 0 ? "" : " szene " + scene));
 		ctx.waitFor(mc -> VideoRecorder.isActive());
-		ctx.waitFor(mc -> !VideoRecorder.isActive(), 1_000_000);
+		resizeDuringRecording(ctx);
 		ctx.waitTicks(10);
 		check(server.computeOnServer(s -> PlantManager.get(s).engine().state().scramActive), "Anlagenzustand wiederhergestellt");
 		check(server.computeOnServer(s -> PlantManager.get(s).engine().state().simulationTime) < timeBefore + 30, "Simulationszeit wiederhergestellt");
