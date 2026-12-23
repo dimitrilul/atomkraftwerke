@@ -1508,7 +1508,7 @@ Das MVP ist der kleinste Stand, mit dem das Schulvideo vollständig gedreht werd
 | E6 | **Lizenz** | **entschieden: MIT** (siehe `LICENSE`); Assets können später getrennt lizenziert werden | Veröffentlichung |
 | E7 | Rendering-Technik der Monitore | **entschieden: A** (direktes Zeichnen, Inhalt zwischengespeichert; siehe [umsetzung.md](umsetzung.md)) | M3 |
 | E8 | Virtuelle Auflösung pro Monitorblock | **entschieden: 64 Pixel** | M3 |
-| E9 | Anlagen-Zuordnung | **entschieden: eine Anlage pro Welt** (siehe [11.6](#116-zuordnung-zur-anlage)) | M2 |
+| E9 | Anlagen-Zuordnung | **entschieden: eine Anlage pro Welt**, später auf zwei Blöcke erweitert, siehe [umsetzung.md](umsetzung.md#anlagen-zuordnung-abschnitt-116-entscheidung-e9) (siehe [11.6](#116-zuordnung-zur-anlage)) | M2 |
 | E10 | Simulation bei ungeladenem Anlagen-Chunk | weiterlaufen (Vorschlag) oder pausieren | M5 |
 | E11 | Berechtigungen für Bedienung | **entschieden:** Pulte für alle Spieler, `/akw` nur für Operatoren | M4 |
 | E12 | Konfigurationsformat | eigene JSON-Datei ohne Zusatzbibliothek (Vorschlag) oder optionale Konfigurationsbibliothek | M1 |

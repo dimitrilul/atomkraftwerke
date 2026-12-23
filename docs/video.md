@@ -15,7 +15,7 @@ Ein Befehl im Spiel nimmt alle Szenen auf. Den Sprechertext gibt es auch vorab z
 | `/akw video szene 6` | nur Szene 6, z. B. zum Wiederholen |
 | `/akw video liste` | alle Szenen mit Länge |
 
-Außerhalb einer Flachwelt baut der Befehl nichts von selbst, weil dabei Gelände ersetzt wird. Dort zuerst `/akw demo` an einer ebenen Stelle ausführen. Auch in einer Flachwelt muss der Bauplatz (109 × 63 Blöcke) frei sein. In einer für das LAN geöffneten Welt geht die Aufnahme nicht.
+Außerhalb einer Flachwelt baut der Befehl nichts von selbst, weil dabei Gelände ersetzt wird. Dort zuerst `/akw demo` an einer ebenen Stelle ausführen. Auch in einer Flachwelt muss der Bauplatz (131 × 121 Blöcke) frei sein. In einer für das LAN geöffneten Welt geht die Aufnahme nicht.
 
 Die Aufnahme verändert die eigene Anlage nicht: Anlagenzustand, Position, Spielmodus, Uhrzeit und Einstellungen sind danach wieder wie vorher. Nur das Wetter bleibt klar.
 

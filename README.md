@@ -51,6 +51,7 @@ Die Mod soll **keine verpflichtenden Abhängigkeiten** zu anderen Gameplay- oder
 | Alarmmanagement | Zentrales System mit den Stufen `NORMAL`, `INFO`, `WARNING`, `CRITICAL` und `SHUTDOWN` |
 | Störfallszenarien | Pumpenausfall, Temperaturanstieg, Notabschaltung, Nachzerfallswärme, Wiederherstellung der Kühlung |
 | Multiblock-Maschinen | Reaktordruckbehälter, Dampferzeuger, Turbine, Generator und Kühlanlagen aus mehreren Blöcken |
+| Zwei Kraftwerksblöcke | Zwei unabhängige Reaktoren mit eigener Leitwarte in der Demonstrationsanlage |
 | Multiplayer | Serverautoritative Simulation, alle Spieler sehen dieselben Daten |
 
 ### Geplante Bildschirmtypen
