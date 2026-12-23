@@ -24,6 +24,8 @@ Ein Durchlauf der Stimme kostet etwa 0,15 $. Bereits gesprochene Sätze liegen i
 
 - `src/schnitt.ts`: welcher Übergang wo steht, Länge von Titel, Kapitelkarten und Schluss. Alle Zeiten und die Untertitel ergeben sich daraus.
 - `src/Karten.tsx`: Texte auf Titel-, Kapitel- und Schlusskarte.
+- `src/Skizzen.tsx`: Filzstift-Skizzen auf den Kapitelkarten.
+- `src/quellen.ts`: Quellenblatt am Ende, geprüfte Angaben in [docs/quellen.md](../docs/quellen.md).
 - `src/Bauteil.tsx`: Beschriftung der Maschinen in Szene 3.
 
 Die Aufnahme läuft im Originaltempo. Nur wo die Stimme länger braucht als das Bild, wird das Bild etwas verlangsamt.

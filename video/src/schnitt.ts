@@ -3,10 +3,13 @@
 
 export const FPS = 30;
 export const INTRO = 105;
-export const OUTRO = 150;
-/** Kapitelkarte: Blöcke schließen sich vor dem Szenenwechsel und öffnen sich danach. */
+/** Quellenblatt am Ende: Beginn ab Schlusskarte und Länge. Acht Quellen brauchen Zeit zum Lesen. */
+export const QUELLENBLATT = {ab: 140, dauer: 480};
+/** Kapitelkarte: Das Blatt deckt die Aufnahme vor dem Szenenwechsel zu und wird danach weggezogen. */
 export const KARTE_VOR = 48;
 export const KARTE_NACH = 30;
+/** Bilder nach der letzten Szene; die Schlusskarte beginnt schon KARTE_VOR Bilder früher. */
+export const OUTRO = QUELLENBLATT.ab + QUELLENBLATT.dauer - KARTE_VOR;
 
 export type Cue = {lines: string[]; at: number};
 export type Beat = {text: string; start: number; voice: string; voiceDuration: number; cues: Cue[]};

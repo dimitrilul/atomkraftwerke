@@ -96,7 +96,7 @@ export const Video = ({daten}: {daten: Daten | null}) => {
 				</Sequence>
 			))}
 			<Sequence name="Schluss" from={ende - KARTE_VOR} durationInFrames={OUTRO + KARTE_VOR}>
-				<Schlusskarte />
+				<Schlusskarte kiStimme={Boolean(daten.model)} />
 				<Ausblende />
 			</Sequence>
 		</AbsoluteFill>

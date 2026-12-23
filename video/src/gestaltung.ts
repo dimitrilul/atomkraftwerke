@@ -1,20 +1,19 @@
-import {loadFont} from '@remotion/google-fonts/BarlowCondensed';
+import {loadFont as ladeHandschrift} from '@remotion/google-fonts/PatrickHand';
+import {loadFont as ladeSchreibmaschine} from '@remotion/google-fonts/CourierPrime';
 
-export const {fontFamily: SCHRIFT} = loadFont('normal', {weights: ['500', '600', '700'], subsets: ['latin', 'latin-ext']});
+export const {fontFamily: HANDSCHRIFT} = ladeHandschrift('normal', {weights: ['400'], subsets: ['latin', 'latin-ext']});
+/** Für Kurzlinks: l, I und 1 müssen sich unterscheiden. */
+export const {fontFamily: SCHREIBMASCHINE} = ladeSchreibmaschine('normal', {weights: ['700'], subsets: ['latin']});
 
-/** Farben des Designsystems der Mod (DesignTokens.java). */
+/** Heftpapier und Stifte. */
 export const FARBE = {
-	hintergrund: '#1B1F23',
-	panel: '#2A2F35',
-	rand: '#3A4047',
-	text: '#FFFFFF',
-	textSekundaer: '#B8BEC6',
-	blau: '#4A90C2',
-	gruen: '#4CAF50',
-	orange: '#F0A030',
-	rot: '#E04040',
-	waerme: '#D9774A',
+	papier: '#FBFCFA',
+	karo: '#BFD6E6',
+	rand: '#E58A8A',
+	tinte: '#22356F',
+	rot: '#D23B30',
+	gruen: '#2F8F4E',
+	orange: '#E88A1A',
+	blau: '#2C7FC4',
+	bleistift: '#5D6470',
 };
-
-/** Kapitelfarbe folgt dem Anlagenzustand: Störung orange, Notabschaltung rot, Kühlung läuft wieder grün. */
-export const KAPITELFARBE: Record<number, string> = {6: FARBE.orange, 7: FARBE.rot, 8: FARBE.rot, 9: FARBE.gruen};
