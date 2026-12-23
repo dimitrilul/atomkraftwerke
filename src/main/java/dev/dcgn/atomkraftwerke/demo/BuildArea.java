@@ -35,7 +35,8 @@ class BuildArea {
 	}
 
 	void set(int x, int y, int z, BlockState state) {
-		level.setBlock(at(x, y, z), state, Block.UPDATE_CLIENTS);
+		// Beim erneuten Bauen dürfen abgeräumte Türen, Leitern usw. nicht als Gegenstände liegen bleiben.
+		level.setBlock(at(x, y, z), state, Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
 	}
 
 	void set(int x, int y, int z, Block block) {
