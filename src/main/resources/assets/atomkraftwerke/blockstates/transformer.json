@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "atomkraftwerke:block/transformer"
+    },
+    "facing=east": {
+      "model": "atomkraftwerke:block/transformer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "atomkraftwerke:block/transformer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "atomkraftwerke:block/transformer",
+      "y": 270
+    }
+  }
+}

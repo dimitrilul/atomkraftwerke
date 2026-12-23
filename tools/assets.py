@@ -4,7 +4,7 @@ R = sys.argv[1]
 NS = 'atomkraftwerke'
 def w(path, data):
     p = os.path.join(R, path); os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, 'w', encoding='utf-8') as f: json.dump(data, f, indent=2, ensure_ascii=False); f.write('\n')
+    with open(p, 'w', encoding='utf-8', newline='\n') as f: json.dump(data, f, indent=2, ensure_ascii=False); f.write('\n')
 def t(n): return f'{NS}:block/{n}'
 ROT = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
 
@@ -62,18 +62,43 @@ for name in ('pipe', 'insulated_pipe'):
         'axis=z': {'model': f'{NS}:block/{name}', 'x': 90},
         'axis=x': {'model': f'{NS}:block/{name}', 'x': 90, 'y': 90}}})
 
+for name in ('transformer', 'switchgear', 'diesel_generator'):
+    facing(name, {'parent': 'minecraft:block/orientable', 'textures': {'front': t(f'{name}_front'), 'side': t(f'{name}_side'), 'top': t(f'{name}_top')}})
+simple('storage_cask', {'parent': 'minecraft:block/cube_column', 'textures': {'side': t('storage_cask'), 'end': t('storage_cask_top')}})
+
+# Isolator: schlanker Stab mit Schirmen und Metallkappen; dazu Klemmen zu waagerechten Leiterseilen
+def box(a, b, tex):
+    return {'from': a, 'to': b, 'faces': {s: {'texture': tex} for s in ('north', 'south', 'east', 'west', 'up', 'down')}}
+textures = {'particle': t('insulator'), 'side': t('insulator'), 'metal': t('insulator_metal')}
+w('models/block/insulator.json', {'parent': 'minecraft:block/block', 'textures': textures, 'elements': [
+    box([6, 0, 6], [10, 16, 10], '#side'),
+    box([5, 0, 5], [11, 2, 11], '#metal'), box([5, 14, 5], [11, 16, 11], '#metal'),
+    box([4, 3, 4], [12, 5, 12], '#side'), box([4, 7, 4], [12, 9, 12], '#side'), box([4, 11, 4], [12, 13, 12], '#side')]})
+w('models/block/insulator_clamp.json', {'textures': {'particle': t('insulator_metal'), 'metal': t('insulator_metal')},
+                                        'elements': [box([7, 7, 0], [9, 9, 6], '#metal')]})
+parts = [{'apply': {'model': f'{NS}:block/insulator'}}]
+for d, y in ROT.items():
+    v = {'model': f'{NS}:block/insulator_clamp'}
+    if y: v['y'] = y
+    parts.append({'when': {d: 'true'}, 'apply': v})
+w('blockstates/insulator.json', {'multipart': parts})
+
 names_de = {
     'reactor_vessel_casing': 'Reaktordruckbehälter-Hülle', 'fuel_assembly': 'Brennelement', 'control_rod_drive': 'Steuerstabantrieb',
     'reactor_controller': 'Reaktordruckbehälter-Controller', 'coolant_pump': 'Hauptkühlmittelpumpe', 'pressurizer': 'Druckhalter',
     'steam_generator': 'Dampferzeuger', 'turbine': 'Turbine', 'generator': 'Generator', 'condenser': 'Kondensator',
     'cooling_water_pump': 'Kühlwasserpumpe', 'pipe': 'Rohrleitung', 'insulated_pipe': 'Isolierte Rohrleitung',
-    'monitor': 'Monitor', 'control_desk': 'Bedienpult', 'steam_outlet': 'Dampfauslass'}
+    'monitor': 'Monitor', 'control_desk': 'Bedienpult', 'steam_outlet': 'Dampfauslass',
+    'transformer': 'Transformator', 'switchgear': 'Leistungsschalter', 'insulator': 'Isolator',
+    'diesel_generator': 'Notstromdiesel', 'storage_cask': 'Lagerbehälter'}
 names_en = {
     'reactor_vessel_casing': 'Reactor Pressure Vessel Casing', 'fuel_assembly': 'Fuel Assembly', 'control_rod_drive': 'Control Rod Drive',
     'reactor_controller': 'Reactor Pressure Vessel Controller', 'coolant_pump': 'Reactor Coolant Pump', 'pressurizer': 'Pressurizer',
     'steam_generator': 'Steam Generator', 'turbine': 'Turbine', 'generator': 'Generator', 'condenser': 'Condenser',
     'cooling_water_pump': 'Cooling Water Pump', 'pipe': 'Pipe', 'insulated_pipe': 'Insulated Pipe',
-    'monitor': 'Monitor', 'control_desk': 'Control Desk', 'steam_outlet': 'Steam Outlet'}
+    'monitor': 'Monitor', 'control_desk': 'Control Desk', 'steam_outlet': 'Steam Outlet',
+    'transformer': 'Transformer', 'switchgear': 'Circuit Breaker', 'insulator': 'Insulator',
+    'diesel_generator': 'Emergency Diesel Generator', 'storage_cask': 'Storage Cask'}
 for n in names_de: item(n)
 de = {f'block.{NS}.{k}': v for k, v in names_de.items()}; de['itemGroup.atomkraftwerke'] = 'Atomkraftwerke'
 en = {f'block.{NS}.{k}': v for k, v in names_en.items()}; en['itemGroup.atomkraftwerke'] = 'Nuclear Power Plants'

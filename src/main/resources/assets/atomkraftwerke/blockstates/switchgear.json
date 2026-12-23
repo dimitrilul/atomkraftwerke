@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "atomkraftwerke:block/switchgear"
+    },
+    "facing=east": {
+      "model": "atomkraftwerke:block/switchgear",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "atomkraftwerke:block/switchgear",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "atomkraftwerke:block/switchgear",
+      "y": 270
+    }
+  }
+}

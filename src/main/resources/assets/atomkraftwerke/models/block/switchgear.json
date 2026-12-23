@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "atomkraftwerke:block/switchgear_front",
+    "side": "atomkraftwerke:block/switchgear_side",
+    "top": "atomkraftwerke:block/switchgear_top"
+  }
+}
