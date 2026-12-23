@@ -47,6 +47,12 @@ public final class ModBlocks {
 
 	public static final Block STEAM_OUTLET = register("steam_outlet", SteamOutletBlock::new, metal(MapColor.METAL));
 
+	public static final Block TRANSFORMER = register("transformer", MachineBlock::new, metal(MapColor.COLOR_GREEN));
+	public static final Block SWITCHGEAR = register("switchgear", MachineBlock::new, metal(MapColor.COLOR_LIGHT_GRAY));
+	public static final Block INSULATOR = register("insulator", Block::new, metal(MapColor.COLOR_BROWN).noOcclusion());
+	public static final Block DIESEL_GENERATOR = register("diesel_generator", MachineBlock::new, metal(MapColor.COLOR_YELLOW));
+	public static final Block STORAGE_CASK = register("storage_cask", Block::new, metal(MapColor.COLOR_BLUE));
+
 	private ModBlocks() {
 	}
 

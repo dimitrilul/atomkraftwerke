@@ -34,6 +34,11 @@ public class MonitorBlockEntity extends BlockEntity {
 		return plantId;
 	}
 
+	public void setPlantId(int plantId) {
+		this.plantId = plantId;
+		setChanged();
+	}
+
 	public void setScreenType(ScreenType type) {
 		this.screenType = type;
 		setChangedAndSync();

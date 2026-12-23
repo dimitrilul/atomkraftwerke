@@ -25,9 +25,19 @@ public class ReactorControllerBlockEntity extends BlockEntity {
 	private MultiblockState multiblockState = MultiblockState.INCOMPLETE;
 	private int missingCount = -1;
 	private int cooldown;
+	private int plantId;
 
 	public ReactorControllerBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.REACTOR_CONTROLLER, pos, state);
+	}
+
+	public int plantId() {
+		return plantId;
+	}
+
+	public void setPlantId(int plantId) {
+		this.plantId = plantId;
+		setChanged();
 	}
 
 	public MultiblockState multiblockState() {

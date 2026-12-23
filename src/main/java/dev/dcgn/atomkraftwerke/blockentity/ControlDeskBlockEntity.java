@@ -23,9 +23,19 @@ public class ControlDeskBlockEntity extends BlockEntity {
 	private int pressCount;
 	/** Nur auf dem Client: Darstellungszustand des Renderers. */
 	public @Nullable Object clientRenderCache;
+	private int plantId;
 
 	public ControlDeskBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.CONTROL_DESK, pos, state);
+	}
+
+	public int plantId() {
+		return plantId;
+	}
+
+	public void setPlantId(int plantId) {
+		this.plantId = plantId;
+		setChanged();
 	}
 
 	public ConsoleType consoleType() {
